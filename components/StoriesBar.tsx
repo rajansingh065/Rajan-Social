@@ -75,7 +75,7 @@ export default function StoriesBar({ userId }: { userId: string }) {
       if (asset.fileSize && asset.fileSize > 100 * 1024 * 1024) throw new Error('स्टोरी के लिए 100 MB से छोटी फोटो या वीडियो चुनें।');
       const response = await fetch(asset.uri);
       const blob = await response.blob();
-      const ext = (asset.mimeType?.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      const ext = (asset.mimeType?.split('/')[1] || (asset.type === 'video' ? 'mp4' : 'jpg')).replace('jpeg', 'jpg');
       const path = `${userId}/${Date.now()}.${ext}`;
       const { error: uploadError } = await supabase.storage.from('stories').upload(path, blob, { contentType: asset.mimeType ?? (asset.type === 'video' ? 'video/mp4' : 'image/jpeg'), upsert: false });
       if (uploadError) throw uploadError;
