@@ -100,7 +100,7 @@ export default function PeopleSearch({ userId }: { userId: string }) {
   async function respondToRequest(request: IncomingRequest, accept: boolean) {
     setBusyId(request.id);
     if (accept) {
-      const { error: followError } = await supabase.from('follows').insert({ follower_id: userId, following_id: request.requester_id });
+      const { error: followError } = await supabase.from('follows').insert({ follower_id: request.requester_id, following_id: userId });
       if (followError && !followError.message.toLowerCase().includes('duplicate')) {
         setBusyId(null);
         Alert.alert('रिक्वेस्ट स्वीकार नहीं हुई', followError.message);
@@ -111,7 +111,7 @@ export default function PeopleSearch({ userId }: { userId: string }) {
     setBusyId(null);
     if (error) { Alert.alert('रिक्वेस्ट अपडेट नहीं हुई', error.message); return; }
     setIncomingRequests((current) => current.filter((item) => item.id !== request.id));
-    if (accept) Alert.alert('रिक्वेस्ट स्वीकार हुई', 'अब यह सदस्य आपको फॉलो कर सकता है।');
+    if (accept) Alert.alert('रिक्वेस्ट स्वीकार हुई', 'फॉलो रिक्वेस्ट स्वीकार कर ली गई।');
   }
 
   return (
