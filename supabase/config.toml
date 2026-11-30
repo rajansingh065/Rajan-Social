@@ -1,0 +1,2 @@
+[functions.send-social-push]
+verify_jwt = true
