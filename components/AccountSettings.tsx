@@ -1,0 +1,99 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { supabase } from '../supabase';
+
+type Settings = {
+  is_private: boolean;
+  notifications_enabled: boolean;
+  show_activity_status: boolean;
+  allow_comments_from: string;
+  allow_tags: string;
+  read_receipts_enabled: boolean;
+  data_saver_enabled: boolean;
+};
+
+const defaults: Settings = {
+  is_private: false,
+  notifications_enabled: true,
+  show_activity_status: true,
+  allow_comments_from: 'everyone',
+  allow_tags: 'everyone',
+  read_receipts_enabled: true,
+  data_saver_enabled: false,
+};
+
+export default function AccountSettings({ userId }: { userId: string }) {
+  const [settings, setSettings] = useState<Settings>(defaults);
+  const [loading, setLoading] = useState(true);
+  const [savingKey, setSavingKey] = useState<keyof Settings | null>(null);
+
+  useEffect(() => { void loadSettings(); }, [userId]);
+
+  async function loadSettings() {
+    setLoading(true);
+    const { data, error } = await supabase.from('profiles')
+      .select('is_private,notifications_enabled,show_activity_status,allow_comments_from,allow_tags,read_receipts_enabled,data_saver_enabled')
+      .eq('id', userId).maybeSingle();
+    if (error) Alert.alert('सेटिंग्स नहीं खुलीं', error.message);
+    else if (data) setSettings({ ...defaults, ...data });
+    setLoading(false);
+  }
+
+  async function updateSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+    const previous = settings[key];
+    setSettings((current) => ({ ...current, [key]: value }));
+    setSavingKey(key);
+    const { error } = await supabase.from('profiles').update({ [key]: value }).eq('id', userId);
+    setSavingKey(null);
+    if (error) {
+      setSettings((current) => ({ ...current, [key]: previous }));
+      Alert.alert('सेटिंग सेव नहीं हुई', error.message);
+    }
+  }
+
+  function settingRow(key: keyof Settings, title: string, description: string) {
+    const value = settings[key];
+    return (
+      <View key={key} style={styles.row}>
+        <View style={styles.copy}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.description}>{description}</Text>
+        </View>
+        {savingKey === key ? <ActivityIndicator color="#c4b5fd" /> : (
+          <Switch
+            value={typeof value === 'boolean' ? value : value === 'everyone'}
+            onValueChange={(enabled) => updateSetting(key, (key === 'allow_comments_from' || key === 'allow_tags' ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
+            trackColor={{ false: '#4b4b5b', true: '#7652b5' }}
+            thumbColor={value ? '#fff' : '#d1d1d8'}
+          />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.heading}>अकाउंट और प्राइवेसी सेटिंग्स</Text>
+      {loading ? <ActivityIndicator color="#c4b5fd" style={{ marginTop: 16 }} /> : (
+        <>
+          {settingRow('is_private', 'प्राइवेट अकाउंट', 'चालू करने पर नए फॉलोअर्स को आपकी मंजूरी चाहिए।')}
+          {settingRow('notifications_enabled', 'नोटिफिकेशन', 'ऐप नोटिफिकेशन की अनुमति सेटिंग।')}
+          {settingRow('show_activity_status', 'एक्टिविटी स्टेटस', 'दूसरे सदस्यों को आपकी सक्रिय स्थिति दिखाएँ।')}
+          {settingRow('allow_comments_from', 'कमेंट की अनुमति', 'कौन आपकी पोस्ट पर कमेंट कर सकता है।')}
+          {settingRow('allow_tags', 'टैग की अनुमति', 'दूसरे सदस्य आपको पोस्ट में टैग कर सकते हैं।')}
+          {settingRow('read_receipts_enabled', 'रीड रिसीट', 'मैसेज पढ़ने की जानकारी दिखाएँ।')}
+          {settingRow('data_saver_enabled', 'डेटा सेवर', 'कम डेटा उपयोग करने की प्राथमिकता सेव करें।')}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { marginHorizontal: 16, marginTop: 12, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
+  heading: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#383847', paddingVertical: 12, gap: 12 },
+  copy: { flex: 1 },
+  title: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  description: { color: '#aaa', fontSize: 11, marginTop: 3 },
+});
