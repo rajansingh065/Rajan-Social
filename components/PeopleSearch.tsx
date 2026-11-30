@@ -12,10 +12,11 @@ export default function PeopleSearch({ userId }: { userId: string }) {
   const [following, setFollowing] = useState<string[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<string[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<IncomingRequest[]>([]);
+  const [blockedPeople, setBlockedPeople] = useState<Person[]>([]);
   const [searching, setSearching] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  useEffect(() => { void loadIncomingRequests(); }, [userId]);
+  useEffect(() => { void loadIncomingRequests(); void loadBlockedPeople(); }, [userId]);
 
   async function loadIncomingRequests() {
     const { data, error } = await supabase.from('follow_requests')
@@ -32,6 +33,37 @@ export default function PeopleSearch({ userId }: { userId: string }) {
       const person = map.get(item.requester_id);
       return person ? [{ id: item.id, requester_id: item.requester_id, person }] : [];
     }));
+  }
+
+  async function loadBlockedPeople() {
+    const { data: blocks, error } = await supabase.from('blocks')
+      .select('blocked_id').eq('blocker_id', userId).order('created_at', { ascending: false });
+    if (error) { Alert.alert('ब्लॉक सूची नहीं खुली', error.message); return; }
+    const ids = (blocks ?? []).map((item) => item.blocked_id);
+    if (!ids.length) { setBlockedPeople([]); return; }
+    const { data: profiles, error: profileError } = await supabase.from('profiles')
+      .select('id,full_name,username,is_private').in('id', ids);
+    if (profileError) { Alert.alert('ब्लॉक किए गए अकाउंट नहीं मिले', profileError.message); return; }
+    const profileMap = new Map((profiles ?? []).map((person) => [person.id, person as Person]));
+    setBlockedPeople(ids.flatMap((id) => {
+      const person = profileMap.get(id);
+      return person ? [person] : [];
+    }));
+  }
+
+  async function unblockPerson(person: Person) {
+    Alert.alert('अकाउंट अनब्लॉक करें?', 'यह अकाउंट फिर से आपकी पोस्ट और प्रोफाइल देख सकता है, आपकी प्राइवेसी सेटिंग के अनुसार।', [
+      { text: 'रद्द करें', style: 'cancel' },
+      { text: 'अनब्लॉक करें', onPress: async () => {
+        setBusyId(person.id);
+        const { error } = await supabase.from('blocks').delete()
+          .eq('blocker_id', userId).eq('blocked_id', person.id);
+        setBusyId(null);
+        if (error) { Alert.alert('अनब्लॉक नहीं हुआ', error.message); return; }
+        setBlockedPeople((current) => current.filter((item) => item.id !== person.id));
+        Alert.alert('अनब्लॉक हो गया', 'अकाउंट आपकी ब्लॉक सूची से हट गया।');
+      } },
+    ]);
   }
 
   async function searchPeople() {
@@ -135,6 +167,7 @@ export default function PeopleSearch({ userId }: { userId: string }) {
     setPeople((current) => current.filter((item) => item.id !== person.id));
     setFollowing((current) => current.filter((id) => id !== person.id));
     setOutgoingRequests((current) => current.filter((id) => id !== person.id));
+    setBlockedPeople((current) => current.some((item) => item.id === person.id) ? current : [...current, person]);
     Alert.alert('अकाउंट ब्लॉक हो गया', 'इस अकाउंट की पोस्ट आपके फीड में नहीं दिखेंगी।');
   }
 
@@ -186,6 +219,22 @@ export default function PeopleSearch({ userId }: { userId: string }) {
           ))}
         </View>
       )}
+      {blockedPeople.length > 0 && (
+        <View style={styles.blockedSection}>
+          <Text style={styles.sectionTitle}>ब्लॉक किए गए अकाउंट · {blockedPeople.length}</Text>
+          {blockedPeople.map((person) => (
+            <View key={person.id} style={styles.personRow}>
+              <View style={styles.personInfo}>
+                <Text style={styles.personName}>{person.full_name || person.username || 'Rajan Social सदस्य'}</Text>
+                {!!person.username && <Text style={styles.handle}>@{person.username}</Text>}
+              </View>
+              <TouchableOpacity style={styles.unblockButton} onPress={() => unblockPerson(person)} disabled={busyId === person.id}>
+                {busyId === person.id ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>अनब्लॉक</Text>}
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      )}
       <View style={styles.searchRow}>
         <TextInput value={term} onChangeText={setTerm} onSubmitEditing={searchPeople} returnKeyType="search" placeholder="नाम या यूज़रनेम" placeholderTextColor="#888" style={styles.input} maxLength={40} />
         <TouchableOpacity style={styles.searchButton} onPress={searchPeople} disabled={searching}>
@@ -225,6 +274,8 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#c4b5fd', fontSize: 14, fontWeight: '700', marginTop: 4 },
   requests: { marginTop: 10, padding: 10, backgroundColor: '#171722', borderRadius: 10 },
   searchRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  blockedSection: { marginTop: 12, padding: 10, backgroundColor: '#171722', borderRadius: 10 },
+  unblockButton: { backgroundColor: '#654044', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 9 },
   input: { flex: 1, backgroundColor: '#151520', color: '#fff', borderColor: '#39394b', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, marginTop: 12, fontSize: 15 },
   searchButton: { backgroundColor: '#7c3aed', borderRadius: 10, paddingHorizontal: 15, paddingVertical: 13, marginTop: 12, minWidth: 68, alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: '700', fontSize: 12 },
