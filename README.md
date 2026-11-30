@@ -6,8 +6,8 @@ Rajan Social is an Expo / React Native social app under active development, back
 
 - Email OTP sign-in and persistent sessions
 - Profile name, username, bio, and avatar editing
-- Text and image posts, likes, and comments
-- Image stories with expiry and owner-only deletion
+- Text, image, and video posts, likes, and comments
+- Image and video stories with expiry and owner-only deletion
 - Public/private profiles, follow requests, and follower-aware feed access
 - User search, blocking, and reporting
 - Text direct messages with read receipts and polling refresh
@@ -18,7 +18,7 @@ Rajan Social is an Expo / React Native social app under active development, back
 ## Not yet verified or not yet implemented
 
 - Push delivery on a physical device (requires a linked EAS project, Android FCM credentials, a development/release build, and a real device test)
-- Video posts/stories, Reels, live streaming, voice/video calls, and full media messaging
+- Reels, live streaming, voice/video calls, and full media messaging
 - End-to-end device testing, production performance testing, and store submission
 - iOS push credentials (requires an Apple Developer account)
 
