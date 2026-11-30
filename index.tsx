@@ -16,6 +16,7 @@ import {
 import type { Session } from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from './supabase';
+import StoriesBar from './components/StoriesBar';
 
 type Post = {
   id: string;
@@ -338,6 +339,7 @@ export default function HomeScreen() {
           {profileBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>प्रोफाइल सेव करें</Text>}
         </TouchableOpacity>
       </View>
+      <StoriesBar userId={session.user.id} />
       <View style={styles.composer}>
         <Text style={styles.heading}>कुछ नया साझा करें</Text>
         <TextInput
