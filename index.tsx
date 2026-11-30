@@ -168,12 +168,14 @@ export default function HomeScreen() {
     if (bio.length > 160) { Alert.alert('बायो बहुत लंबा है', 'बायो अधिकतम 160 अक्षरों का रखें।'); return; }
     setProfileBusy(true);
     let avatarPath = profileAvatarPath;
+    let newlyUploadedAvatarPath: string | null = null;
     if (pickedAvatar) {
       try {
         const response = await fetch(pickedAvatar.uri);
         const blob = await response.blob();
         const ext = (pickedAvatar.mimeType?.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
         avatarPath = `${session.user.id}/${Date.now()}.${ext}`;
+        newlyUploadedAvatarPath = avatarPath;
         const { error: uploadError } = await supabase.storage.from('avatars').upload(avatarPath, blob, { contentType: pickedAvatar.mimeType ?? 'image/jpeg', upsert: false });
         if (uploadError) throw uploadError;
       } catch (uploadError: any) {
@@ -184,8 +186,14 @@ export default function HomeScreen() {
     }
     const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name, username: username || null, bio: bio || null, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
     setProfileBusy(false);
-    if (error) Alert.alert('प्रोफाइल सेव नहीं हुई', error.message);
-    else {
+    if (error) {
+      if (newlyUploadedAvatarPath) await supabase.storage.from('avatars').remove([newlyUploadedAvatarPath]);
+      Alert.alert('प्रोफाइल सेव नहीं हुई', error.message);
+    } else {
+      if (newlyUploadedAvatarPath && profileAvatarPath && profileAvatarPath !== newlyUploadedAvatarPath) {
+        const { error: oldAvatarError } = await supabase.storage.from('avatars').remove([profileAvatarPath]);
+        if (oldAvatarError) Alert.alert('प्रोफाइल सेव हो गई', 'पुरानी फोटो हटाने में समस्या आई: ' + oldAvatarError.message);
+      }
       setProfileAvatarPath(avatarPath);
       setPickedAvatar(null);
       if (avatarPath) {
