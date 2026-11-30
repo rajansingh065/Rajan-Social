@@ -32,6 +32,7 @@ type Post = {
   likes: number;
   liked: boolean;
   author_name?: string | null;
+  allow_comments_from?: string | null;
 };
 
 type Comment = { id: string; user_id: string; body: string; created_at: string };
@@ -114,6 +115,11 @@ export default function HomeScreen() {
 
   async function addComment(postId: string) {
     if (!session?.user) return;
+    const targetPost = posts.find((item) => item.id === postId);
+    if (targetPost && targetPost.user_id !== session.user.id && targetPost.allow_comments_from === 'nobody') {
+      Alert.alert('कमेंट बंद हैं', 'इस पोस्ट के मालिक ने कमेंट की अनुमति बंद रखी है।');
+      return;
+    }
     const body = (commentDrafts[postId] ?? '').trim();
     if (!body) return;
     const { error } = await supabase.from('comments').insert({ post_id: postId, user_id: session.user.id, body });
@@ -160,7 +166,7 @@ export default function HomeScreen() {
     setLoadingPosts(true);
     const { data, error } = await supabase
       .from('posts')
-      .select('id,user_id,caption,media_url,media_type,created_at,profiles(full_name,username)')
+      .select('id,user_id,caption,media_url,media_type,created_at,profiles(full_name,username,allow_comments_from)')
       .eq('visibility', 'public')
       .order('created_at', { ascending: false })
       .limit(40);
@@ -190,6 +196,7 @@ export default function HomeScreen() {
         ...post,
         media_url: signedUrls[post.id] ?? post.media_url,
         author_name: (post as any).profiles?.full_name ?? (post as any).profiles?.username ?? 'Rajan Social सदस्य',
+        allow_comments_from: (post as any).profiles?.allow_comments_from ?? 'everyone',
         likes: forPost.length,
         liked: forPost.some((like) => like.user_id === session?.user.id),
       };
@@ -386,9 +393,11 @@ export default function HomeScreen() {
                 <TouchableOpacity onPress={() => toggleLike(item)} style={styles.actionButton}>
                   <Text style={styles.likeText}>{item.liked ? '❤️ पसंद' : '♡ पसंद'} · {item.likes}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => { const opening = expandedComments === item.id ? null : item.id; setExpandedComments(opening); if (opening) loadComments(item.id); }} style={styles.actionButton}>
-                  <Text style={styles.likeText}>💬 कमेंट</Text>
-                </TouchableOpacity>
+                {(item.user_id === session.user.id || item.allow_comments_from !== 'nobody') && (
+                  <TouchableOpacity onPress={() => { const opening = expandedComments === item.id ? null : item.id; setExpandedComments(opening); if (opening) loadComments(item.id); }} style={styles.actionButton}>
+                    <Text style={styles.likeText}>💬 कमेंट</Text>
+                  </TouchableOpacity>
+                )}
               </View>
               {expandedComments === item.id && (
                 <View style={styles.commentsArea}>
