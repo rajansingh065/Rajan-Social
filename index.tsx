@@ -69,6 +69,7 @@ export default function HomeScreen() {
   const [commentsByPost, setCommentsByPost] = useState<Record<string, Comment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [pushRegistrationVersion, setPushRegistrationVersion] = useState(0);
+  const [currentPushToken, setCurrentPushToken] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -122,6 +123,7 @@ export default function HomeScreen() {
       }
       const token = (await ExpoNotifications.getExpoPushTokenAsync({ projectId })).data;
       if (!active) return;
+      setCurrentPushToken(token);
       const { error } = await supabase.from('push_tokens').upsert({
         user_id: userId, expo_push_token: token, device_label: Platform.OS,
       }, { onConflict: 'expo_push_token' });
@@ -420,6 +422,11 @@ export default function HomeScreen() {
   }
 
   async function signOut() {
+    if (session?.user.id && currentPushToken) {
+      const { error: tokenError } = await supabase.from('push_tokens').delete()
+        .eq('user_id', session.user.id).eq('expo_push_token', currentPushToken);
+      if (tokenError) console.warn('Could not unregister this device push token:', tokenError.message);
+    }
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert('लॉगआउट नहीं हुआ', error.message);
   }
