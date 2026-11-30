@@ -103,7 +103,7 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
           {settingRow('show_activity_status', 'एक्टिविटी स्टेटस', 'दूसरे सदस्यों को आपकी सक्रिय स्थिति दिखाएँ।')}
           {settingRow('allow_comments_from', 'कमेंट की अनुमति', 'कौन आपकी पोस्ट पर कमेंट कर सकता है।')}
           {settingRow('allow_tags', 'टैग की अनुमति', 'दूसरे सदस्य आपको पोस्ट में टैग कर सकते हैं।')}
-          {settingRow('allow_messages_from', 'मैसेज की अनुमति', 'सभी से मैसेज लें या मैसेज बंद करें।')}
+          {settingRow('allow_messages_from', 'मैसेज की अनुमति', 'सभी, केवल फॉलोअर्स, या किसी से भी मैसेज न लें।')}
           {settingRow('read_receipts_enabled', 'रीड रिसीट', 'मैसेज पढ़ने की जानकारी दिखाएँ।')}
           {settingRow('data_saver_enabled', 'डेटा सेवर', 'कम डेटा उपयोग करने की प्राथमिकता सेव करें।')}
         </>
