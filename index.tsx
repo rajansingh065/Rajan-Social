@@ -334,11 +334,11 @@ export default function HomeScreen() {
       const blob = await response.blob();
       const ext = (pickedImage.mimeType?.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
       mediaPath = `${session.user.id}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage.from('post-media').upload(mediaPath, blob, { contentType: pickedImage.mimeType ?? 'image/jpeg', upsert: false });
+      const { error: uploadError } = await supabase.storage.from('post-media').upload(mediaPath, blob, { contentType: pickedImage.mimeType ?? (pickedImage.type === 'video' ? 'video/mp4' : 'image/jpeg'), upsert: false });
       setUploadingImage(false);
       if (uploadError) {
         setBusy(false);
-        Alert.alert('फोटो अपलोड नहीं हुई', uploadError.message);
+        Alert.alert('मीडिया अपलोड नहीं हुई', uploadError.message);
         return;
       }
     }
