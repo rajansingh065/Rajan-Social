@@ -84,7 +84,8 @@ export default function PeopleSearch({ userId }: { userId: string }) {
       setSearching(false);
       return;
     }
-    const rows = (data ?? []) as Person[];
+    const blockedIds = new Set(blockedPeople.map((person) => person.id));
+    const rows = ((data ?? []) as Person[]).filter((person) => !blockedIds.has(person.id));
     setPeople(rows);
     if (rows.length) {
       const ids = rows.map((person) => person.id);
