@@ -36,6 +36,8 @@ jobs:
         run: npx expo install --check
       - name: Check Expo project configuration
         run: npx expo-doctor
+      - name: Export web build
+        run: npx expo export --platform web
       - name: Check TypeScript
         run: npx tsc --noEmit
       - name: Set up Deno for Edge Functions
