@@ -27,6 +27,7 @@ type Post = {
   user_id: string;
   caption: string;
   media_url: string | null;
+  media_path?: string | null;
   media_type: 'image' | 'video' | 'text';
   created_at: string;
   likes: number;
@@ -242,6 +243,7 @@ export default function HomeScreen() {
       const forPost = likeRows.filter((like) => like.post_id === post.id);
       return {
         ...post,
+        media_path: post.media_url,
         media_url: signedUrls[post.id] ?? post.media_url,
         author_name: (post as any).profiles?.full_name ?? (post as any).profiles?.username ?? 'Rajan Social सदस्य',
         allow_comments_from: (post as any).profiles?.allow_comments_from ?? 'everyone',
@@ -310,8 +312,8 @@ export default function HomeScreen() {
       { text: 'डिलीट करें', style: 'destructive', onPress: async () => {
         const { error } = await supabase.from('posts').delete().eq('id', post.id).eq('user_id', session.user.id);
         if (error) { Alert.alert('पोस्ट डिलीट नहीं हुई', error.message); return; }
-        if (post.media_url && post.media_type !== 'text') {
-          const { error: storageError } = await supabase.storage.from('post-media').remove([post.media_url]);
+        if (post.media_path && post.media_type !== 'text') {
+          const { error: storageError } = await supabase.storage.from('post-media').remove([post.media_path]);
           if (storageError) Alert.alert('पोस्ट हट गई', 'मीडिया फ़ाइल हटाने में समस्या आई: ' + storageError.message);
         }
         setPosts((current) => current.filter((item) => item.id !== post.id));
