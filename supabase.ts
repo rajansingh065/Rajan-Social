@@ -8,12 +8,15 @@ const SUPABASE_URL = 'https://shctljlyjkthyqqnvooa.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_dAIQigb0eyzTs5EhzWuU0Q_wvDr9e7i';
 
 const webStorage = {
-  getItem: async (key: string) => typeof window === 'undefined' ? null : window.localStorage.getItem(key),
+  getItem: async (key: string) => {
+    try { return typeof window === 'undefined' ? null : window.localStorage.getItem(key); }
+    catch { return null; }
+  },
   setItem: async (key: string, value: string) => {
-    if (typeof window !== 'undefined') window.localStorage.setItem(key, value);
+    try { if (typeof window !== 'undefined') window.localStorage.setItem(key, value); } catch {}
   },
   removeItem: async (key: string) => {
-    if (typeof window !== 'undefined') window.localStorage.removeItem(key);
+    try { if (typeof window !== 'undefined') window.localStorage.removeItem(key); } catch {}
   },
 };
 
