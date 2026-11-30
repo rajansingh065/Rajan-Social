@@ -426,6 +426,7 @@ export default function HomeScreen() {
       const { error: tokenError } = await supabase.from('push_tokens').delete()
         .eq('user_id', session.user.id).eq('expo_push_token', currentPushToken);
       if (tokenError) console.warn('Could not unregister this device push token:', tokenError.message);
+      setCurrentPushToken(null);
     }
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert('लॉगआउट नहीं हुआ', error.message);
