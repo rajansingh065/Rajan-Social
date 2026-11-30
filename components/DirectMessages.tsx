@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput, Toucha
 import { supabase } from '../supabase';
 
 type Person = { id: string; full_name: string | null; username: string | null; allow_messages_from?: string };
-type Message = { id: string; sender_id: string; body: string; created_at: string };
+type Message = { id: string; sender_id: string; body: string; created_at: string; read_at: string | null };
 type InboxItem = { conversationId: string; person: Person; lastMessage: string; createdAt: string };
 
 export default function DirectMessages({ userId }: { userId: string }) {
@@ -16,8 +16,13 @@ export default function DirectMessages({ userId }: { userId: string }) {
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [readReceiptsEnabled, setReadReceiptsEnabled] = useState(true);
 
-  useEffect(() => { void loadInbox(); }, [userId]);
+  useEffect(() => {
+    void loadInbox();
+    void supabase.from('profiles').select('read_receipts_enabled').eq('id', userId).maybeSingle()
+      .then(({ data }) => { if (data) setReadReceiptsEnabled(data.read_receipts_enabled ?? true); });
+  }, [userId]);
 
   useEffect(() => {
     if (!conversationId) return;
@@ -134,10 +139,22 @@ export default function DirectMessages({ userId }: { userId: string }) {
   async function loadMessages(id = conversationId, silent = false) {
     if (!id) return;
     const { data, error } = await supabase.from('messages')
-      .select('id,sender_id,body,created_at')
+      .select('id,sender_id,body,created_at,read_at')
       .eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
     if (error) { if (!silent) Alert.alert('मैसेज लोड नहीं हुए', error.message); }
-    else setMessages((data ?? []) as Message[]);
+    else {
+      const rows = (data ?? []) as Message[];
+      const unreadIds = readReceiptsEnabled
+        ? rows.filter((message) => message.sender_id !== userId && !message.read_at).map((message) => message.id)
+        : [];
+      if (unreadIds.length) {
+        const readAt = new Date().toISOString();
+        const { error: readError } = await supabase.from('messages').update({ read_at: readAt })
+          .in('id', unreadIds).eq('read_at', null);
+        if (readError && !silent) Alert.alert('रीड रिसीट अपडेट नहीं हुआ', readError.message);
+        setMessages(rows.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message));
+      } else setMessages(rows);
+    }
   }
 
   async function sendMessage() {
@@ -203,7 +220,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
                 renderItem={({ item }) => (
                   <View style={[styles.bubble, item.sender_id === userId ? styles.mine : styles.theirs]}>
                     <Text style={styles.messageText}>{item.body}</Text>
-                    <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}</Text>
+                    <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}{item.sender_id === userId && item.read_at ? ' · पढ़ा' : ''}</Text>
                   </View>
                 )}
               />
