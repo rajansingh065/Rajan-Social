@@ -4,16 +4,55 @@ import { supabase } from '../supabase';
 
 type Person = { id: string; full_name: string | null; username: string | null; allow_messages_from?: string };
 type Message = { id: string; sender_id: string; body: string; created_at: string };
+type InboxItem = { conversationId: string; person: Person; lastMessage: string; createdAt: string };
 
 export default function DirectMessages({ userId }: { userId: string }) {
   const [term, setTerm] = useState('');
   const [people, setPeople] = useState<Person[]>([]);
+  const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [activePerson, setActivePerson] = useState<Person | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => { void loadInbox(); }, [userId]);
+
+  async function loadInbox() {
+    const { data: memberships, error } = await supabase.from('conversation_members')
+      .select('conversation_id').eq('user_id', userId);
+    if (error) { Alert.alert('इनबॉक्स नहीं खुला', error.message); return; }
+    const ids = [...new Set((memberships ?? []).map((row) => row.conversation_id))];
+    if (!ids.length) { setInbox([]); return; }
+    const { data: otherMembers, error: membersError } = await supabase.from('conversation_members')
+      .select('conversation_id,user_id').in('conversation_id', ids).neq('user_id', userId);
+    if (membersError) { Alert.alert('चैट सूची नहीं मिली', membersError.message); return; }
+    const otherIds = [...new Set((otherMembers ?? []).map((row) => row.user_id))];
+    const [{ data: profiles, error: profilesError }, { data: conversations, error: conversationsError }, { data: latestMessages, error: messagesError }] = await Promise.all([
+      supabase.from('profiles').select('id,full_name,username,allow_messages_from').in('id', otherIds),
+      supabase.from('conversations').select('id,created_at').in('id', ids),
+      supabase.from('messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(100),
+    ]);
+    if (profilesError || conversationsError || messagesError) {
+      Alert.alert('इनबॉक्स लोड नहीं हुआ', profilesError?.message ?? conversationsError?.message ?? messagesError?.message ?? 'फिर कोशिश करें।');
+      return;
+    }
+    const profileMap = new Map((profiles ?? []).map((p) => [p.id, p as Person]));
+    const conversationMap = new Map((conversations ?? []).map((c) => [c.id, c]));
+    const latestByConversation = new Map<string, { body: string; created_at: string }>();
+    for (const msg of latestMessages ?? []) if (!latestByConversation.has(msg.conversation_id)) latestByConversation.set(msg.conversation_id, msg);
+    const items: InboxItem[] = (otherMembers ?? []).flatMap((member) => {
+      const person = profileMap.get(member.user_id);
+      if (!person) return [];
+      const conversation = conversationMap.get(member.conversation_id);
+      const latest = latestByConversation.get(member.conversation_id);
+      return [{ conversationId: member.conversation_id, person, lastMessage: latest?.body ?? 'बातचीत शुरू करें', createdAt: latest?.created_at ?? conversation?.created_at ?? '' }];
+    });
+    const unique = [...new Map(items.map((item) => [item.conversationId, item])).values()];
+    unique.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    setInbox(unique);
+  }
 
   async function searchPeople() {
     const value = term.trim().replace(/[,%()]/g, '');
@@ -26,6 +65,15 @@ export default function DirectMessages({ userId }: { userId: string }) {
     setLoading(false);
     if (error) { Alert.alert('सदस्य नहीं मिले', error.message); return; }
     setPeople((data ?? []) as Person[]);
+  }
+
+  async function openExistingChat(item: InboxItem) {
+    setLoading(true);
+    setActivePerson(item.person);
+    setConversationId(item.conversationId);
+    setMessages([]);
+    await loadMessages(item.conversationId);
+    setLoading(false);
   }
 
   async function openChat(person: Person) {
@@ -73,6 +121,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
 
     setConversationId(foundId);
     await loadMessages(foundId);
+    await loadInbox();
     setLoading(false);
   }
 
@@ -96,31 +145,47 @@ export default function DirectMessages({ userId }: { userId: string }) {
     if (error) { Alert.alert('मैसेज नहीं गया', error.message); return; }
     setDraft('');
     await loadMessages();
+    await loadInbox();
   }
 
   return (
     <View style={styles.wrap}>
       <Text style={styles.heading}>मैसेज</Text>
-      <View style={styles.searchRow}>
-        <TextInput value={term} onChangeText={setTerm} onSubmitEditing={searchPeople} returnKeyType="search" placeholder="किसी सदस्य को खोजें" placeholderTextColor="#888" style={styles.input} />
-        <TouchableOpacity style={styles.searchButton} onPress={searchPeople} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>खोजें</Text>}
-        </TouchableOpacity>
-      </View>
-      {!activePerson && people.map((person) => (
-        <TouchableOpacity key={person.id} style={styles.personRow} onPress={() => openChat(person)}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.personName}>{person.full_name || person.username || 'Rajan Social सदस्य'}</Text>
-            {!!person.username && <Text style={styles.hint}>@{person.username}</Text>}
+      {!activePerson && (
+        <>
+          <Text style={styles.sectionTitle}>आपकी बातचीत</Text>
+          {inbox.length === 0 ? <Text style={styles.hint}>अभी कोई बातचीत नहीं है। नीचे सदस्य खोजें।</Text> : inbox.map((item) => (
+            <TouchableOpacity key={item.conversationId} style={styles.personRow} onPress={() => openExistingChat(item)}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.personName}>{item.person.full_name || item.person.username || 'Rajan Social सदस्य'}</Text>
+                <Text style={styles.hint} numberOfLines={1}>{item.lastMessage}</Text>
+              </View>
+              <Text style={styles.link}>खोलें</Text>
+            </TouchableOpacity>
+          ))}
+          <Text style={styles.sectionTitle}>नया मैसेज</Text>
+          <View style={styles.searchRow}>
+            <TextInput value={term} onChangeText={setTerm} onSubmitEditing={searchPeople} returnKeyType="search" placeholder="किसी सदस्य को खोजें" placeholderTextColor="#888" style={styles.input} />
+            <TouchableOpacity style={styles.searchButton} onPress={searchPeople} disabled={loading}>
+              {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>खोजें</Text>}
+            </TouchableOpacity>
           </View>
-          <Text style={styles.link}>चैट खोलें</Text>
-        </TouchableOpacity>
-      ))}
+          {people.map((person) => (
+            <TouchableOpacity key={person.id} style={styles.personRow} onPress={() => openChat(person)}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.personName}>{person.full_name || person.username || 'Rajan Social सदस्य'}</Text>
+                {!!person.username && <Text style={styles.hint}>@{person.username}</Text>}
+              </View>
+              <Text style={styles.link}>चैट खोलें</Text>
+            </TouchableOpacity>
+          ))}
+        </>
+      )}
       {activePerson && (
         <View style={styles.chat}>
           <View style={styles.chatHeader}>
             <Text style={styles.personName}>{activePerson.full_name || activePerson.username || 'सदस्य'}</Text>
-            <TouchableOpacity onPress={() => { setActivePerson(null); setConversationId(null); }}><Text style={styles.link}>वापस</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => { setActivePerson(null); setConversationId(null); void loadInbox(); }}><Text style={styles.link}>वापस</Text></TouchableOpacity>
           </View>
           {loading ? <ActivityIndicator color="#a78bfa" /> : (
             <>
@@ -147,7 +212,6 @@ export default function DirectMessages({ userId }: { userId: string }) {
           )}
         </View>
       )}
-      {!activePerson && people.length === 0 && <Text style={styles.hint}>नाम खोजकर सदस्य के साथ निजी बातचीत शुरू करें।</Text>}
     </View>
   );
 }
@@ -155,6 +219,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
 const styles = StyleSheet.create({
   wrap: { marginHorizontal: 16, marginTop: 12, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
   heading: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  sectionTitle: { color: '#c4b5fd', fontSize: 14, fontWeight: '700', marginTop: 14 },
   searchRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   input: { backgroundColor: '#151520', color: '#fff', borderColor: '#39394b', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, marginTop: 12, fontSize: 15 },
   searchButton: { backgroundColor: '#7c3aed', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, marginTop: 12, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
