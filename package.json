@@ -6,7 +6,8 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "expo": "~54.0.0",
@@ -18,7 +19,7 @@
     "@supabase/supabase-js": "^2.57.0",
     "react-dom": "19.1.0",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "react-native-url-polyfill": "^2.0.0"
+    "react-native-url-polyfill": "2.0.0"
   },
   "devDependencies": {
     "typescript": "~5.9.2",
