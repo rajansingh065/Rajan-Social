@@ -16,7 +16,7 @@ import {
 import type { Session } from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
+import * as ExpoNotifications from 'expo-notifications';
 import { supabase } from './supabase';
 import StoriesBar from './components/StoriesBar';
 import PeopleSearch from './components/PeopleSearch';
@@ -24,7 +24,7 @@ import DirectMessages from './components/DirectMessages';
 import AccountSettings from './components/AccountSettings';
 import Notifications from './components/Notifications';
 
-Notifications.setNotificationHandler({
+ExpoNotifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
 });
 
@@ -105,20 +105,20 @@ export default function HomeScreen() {
         .select('notifications_enabled').eq('id', userId).maybeSingle();
       if (preferences?.notifications_enabled === false) return;
       if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
-          name: 'Rajan Social', importance: Notifications.AndroidImportance.MAX,
+        await ExpoNotifications.setNotificationChannelAsync('default', {
+          name: 'Rajan Social', importance: ExpoNotifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250], lightColor: '#a78bfa',
         });
       }
-      const current = await Notifications.getPermissionsAsync();
-      const permission = current.status === 'granted' ? current : await Notifications.requestPermissionsAsync();
+      const current = await ExpoNotifications.getPermissionsAsync();
+      const permission = current.status === 'granted' ? current : await ExpoNotifications.requestPermissionsAsync();
       if (permission.status !== 'granted') return;
       const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
       if (!projectId) {
         console.warn('Push token registration skipped: EAS projectId is not configured.');
         return;
       }
-      const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+      const token = (await ExpoNotifications.getExpoPushTokenAsync({ projectId })).data;
       if (!active) return;
       const { error } = await supabase.from('push_tokens').upsert({
         user_id: userId, expo_push_token: token, device_label: Platform.OS,
