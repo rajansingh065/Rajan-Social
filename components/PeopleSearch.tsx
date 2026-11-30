@@ -84,19 +84,26 @@ export default function PeopleSearch({ userId }: { userId: string }) {
       setSearching(false);
       return;
     }
-    const blockedIds = new Set(blockedPeople.map((person) => person.id));
-    const rows = ((data ?? []) as Person[]).filter((person) => !blockedIds.has(person.id));
-    setPeople(rows);
-    if (rows.length) {
-      const ids = rows.map((person) => person.id);
-      const [{ data: edges, error: followError }, { data: requests, error: requestError }] = await Promise.all([
+    const candidates = (data ?? []) as Person[];
+    const ids = candidates.map((person) => person.id);
+    if (ids.length) {
+      const [{ data: edges, error: followError }, { data: requests, error: requestError }, { data: blocks, error: blockError }] = await Promise.all([
         supabase.from('follows').select('following_id').eq('follower_id', userId).in('following_id', ids),
         supabase.from('follow_requests').select('target_id').eq('requester_id', userId).in('target_id', ids),
+        supabase.from('blocks').select('blocked_id').eq('blocker_id', userId).in('blocked_id', ids),
       ]);
-      if (followError || requestError) Alert.alert('फॉलो जानकारी नहीं मिली', followError?.message ?? requestError?.message ?? 'फिर कोशिश करें।');
-      setFollowing((edges ?? []).map((edge) => edge.following_id));
-      setOutgoingRequests((requests ?? []).map((request) => request.target_id));
+      if (followError || requestError || blockError) {
+        Alert.alert('फॉलो जानकारी नहीं मिली', followError?.message ?? requestError?.message ?? blockError?.message ?? 'फिर कोशिश करें।');
+        setSearching(false);
+        return;
+      }
+      const blockedIds = new Set((blocks ?? []).map((item) => item.blocked_id));
+      const rows = candidates.filter((person) => !blockedIds.has(person.id));
+      setPeople(rows);
+      setFollowing((edges ?? []).map((edge) => edge.following_id).filter((id) => !blockedIds.has(id)));
+      setOutgoingRequests((requests ?? []).map((request) => request.target_id).filter((id) => !blockedIds.has(id)));
     } else {
+      setPeople([]);
       setFollowing([]);
       setOutgoingRequests([]);
     }
