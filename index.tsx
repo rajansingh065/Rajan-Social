@@ -26,6 +26,8 @@ type Post = {
   liked: boolean;
 };
 
+type Comment = { id: string; user_id: string; body: string; created_at: string };
+
 export default function HomeScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -36,6 +38,11 @@ export default function HomeScreen() {
   const [caption, setCaption] = useState('');
   const [posts, setPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
+  const [profileName, setProfileName] = useState('');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [expandedComments, setExpandedComments] = useState<string | null>(null);
+  const [commentsByPost, setCommentsByPost] = useState<Record<string, Comment[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let mounted = true;
@@ -55,9 +62,57 @@ export default function HomeScreen() {
   }, []);
 
   useEffect(() => {
-    if (session?.user) loadPosts();
-    else setPosts([]);
+    if (session?.user) {
+      loadPosts();
+      loadProfile();
+    } else {
+      setPosts([]);
+      setProfileName('');
+      setCommentsByPost({});
+    }
   }, [session?.user.id]);
+
+  async function loadProfile() {
+    if (!session?.user) return;
+    const { data, error } = await supabase.from('profiles').select('full_name,username').eq('id', session.user.id).maybeSingle();
+    if (error) { Alert.alert('प्रोफाइल लोड नहीं हुई', error.message); return; }
+    if (data) setProfileName(data.full_name ?? data.username ?? '');
+    else {
+      const suggested = (session.user.email ?? 'member').split('@')[0].slice(0, 40);
+      const { error: createError } = await supabase.from('profiles').insert({ id: session.user.id, full_name: suggested });
+      if (createError) Alert.alert('प्रोफाइल नहीं बनी', createError.message);
+      else setProfileName(suggested);
+    }
+  }
+
+  async function saveProfile() {
+    if (!session?.user) return;
+    const name = profileName.trim();
+    if (!name) { Alert.alert('नाम लिखें', 'प्रोफाइल नाम खाली नहीं हो सकता।'); return; }
+    setProfileBusy(true);
+    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name }, { onConflict: 'id' });
+    setProfileBusy(false);
+    if (error) Alert.alert('प्रोफाइल सेव नहीं हुई', error.message);
+    else Alert.alert('सेव हो गया', 'आपका प्रोफाइल नाम अपडेट हो गया।');
+  }
+
+  async function loadComments(postId: string) {
+    const { data, error } = await supabase.from('comments').select('id,user_id,body,created_at').eq('post_id', postId).order('created_at', { ascending: true }).limit(50);
+    if (error) Alert.alert('कमेंट लोड नहीं हुए', error.message);
+    else setCommentsByPost((current) => ({ ...current, [postId]: data ?? [] }));
+  }
+
+  async function addComment(postId: string) {
+    if (!session?.user) return;
+    const body = (commentDrafts[postId] ?? '').trim();
+    if (!body) return;
+    const { error } = await supabase.from('comments').insert({ post_id: postId, user_id: session.user.id, body });
+    if (error) Alert.alert('कमेंट नहीं हुआ', error.message);
+    else {
+      setCommentDrafts((current) => ({ ...current, [postId]: '' }));
+      loadComments(postId);
+    }
+  }
 
   async function sendCode() {
     const cleanEmail = email.trim().toLowerCase();
@@ -235,6 +290,13 @@ export default function HomeScreen() {
         </View>
         <TouchableOpacity onPress={signOut}><Text style={styles.link}>लॉगआउट</Text></TouchableOpacity>
       </View>
+      <View style={styles.profilePanel}>
+        <Text style={styles.heading}>आपकी प्रोफाइल</Text>
+        <TextInput value={profileName} onChangeText={setProfileName} placeholder="आपका नाम" placeholderTextColor="#888" style={styles.input} maxLength={60} />
+        <TouchableOpacity style={[styles.secondaryButton, profileBusy && styles.disabled]} disabled={profileBusy} onPress={saveProfile}>
+          {profileBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>प्रोफाइल सेव करें</Text>}
+        </TouchableOpacity>
+      </View>
       <View style={styles.composer}>
         <Text style={styles.heading}>कुछ नया साझा करें</Text>
         <TextInput
@@ -263,12 +325,29 @@ export default function HomeScreen() {
           ListEmptyComponent={<Text style={styles.muted}>अभी कोई सार्वजनिक पोस्ट नहीं है। पहली पोस्ट आप करें!</Text>}
           renderItem={({ item }) => (
             <View style={styles.postCard}>
-              <Text style={styles.postAuthor}>Rajan Social सदस्य</Text>
+              <Text style={styles.postAuthor}>{profileName || 'Rajan Social सदस्य'}</Text>
               <Text style={styles.postDate}>{new Date(item.created_at).toLocaleString('hi-IN')}</Text>
               <Text style={styles.postCaption}>{item.caption}</Text>
-              <TouchableOpacity onPress={() => toggleLike(item)} style={styles.likeButton}>
-                <Text style={styles.likeText}>{item.liked ? '❤️ पसंद' : '♡ पसंद'} · {item.likes}</Text>
-              </TouchableOpacity>
+              <View style={styles.postActions}>
+                <TouchableOpacity onPress={() => toggleLike(item)} style={styles.actionButton}>
+                  <Text style={styles.likeText}>{item.liked ? '❤️ पसंद' : '♡ पसंद'} · {item.likes}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => { const opening = expandedComments === item.id ? null : item.id; setExpandedComments(opening); if (opening) loadComments(item.id); }} style={styles.actionButton}>
+                  <Text style={styles.likeText}>💬 कमेंट</Text>
+                </TouchableOpacity>
+              </View>
+              {expandedComments === item.id && (
+                <View style={styles.commentsArea}>
+                  {(commentsByPost[item.id] ?? []).map((comment) => (
+                    <View key={comment.id} style={styles.commentRow}>
+                      <Text style={styles.commentText}>{comment.body}</Text>
+                      <Text style={styles.postDate}>{new Date(comment.created_at).toLocaleString('hi-IN')}</Text>
+                    </View>
+                  ))}
+                  <TextInput value={commentDrafts[item.id] ?? ''} onChangeText={(value) => setCommentDrafts((current) => ({ ...current, [item.id]: value }))} placeholder="कमेंट लिखें..." placeholderTextColor="#888" style={styles.input} maxLength={500} />
+                  <TouchableOpacity style={styles.secondaryButton} onPress={() => addComment(item.id)}><Text style={styles.buttonText}>कमेंट भेजें</Text></TouchableOpacity>
+                </View>
+              )}
             </View>
           )}
         />
@@ -294,7 +373,9 @@ const styles = StyleSheet.create({
   link: { color: '#c4b5fd', fontWeight: '600', paddingVertical: 10 },
   footer: { color: '#777', textAlign: 'center', marginTop: 25, fontSize: 12 },
   topBar: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomColor: '#292936', borderBottomWidth: 1 },
-  composer: { margin: 16, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
+  profilePanel: { marginHorizontal: 16, marginTop: 14, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
+  secondaryButton: { backgroundColor: '#45405f', borderRadius: 10, padding: 12, alignItems: 'center', marginTop: 10, minHeight: 44, justifyContent: 'center' },
+  composer: { margin: 16, marginTop: 12, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
   captionInput: { minHeight: 75, textAlignVertical: 'top' },
   feedHeader: { paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   feed: { padding: 16, paddingBottom: 30, gap: 12 },
@@ -302,6 +383,10 @@ const styles = StyleSheet.create({
   postAuthor: { color: '#fff', fontSize: 15, fontWeight: '700' },
   postDate: { color: '#888', fontSize: 11, marginTop: 3 },
   postCaption: { color: '#f3f3f7', fontSize: 16, lineHeight: 23, marginTop: 14 },
-  likeButton: { borderTopWidth: 1, borderTopColor: '#383847', marginTop: 15, paddingTop: 12 },
+  postActions: { borderTopWidth: 1, borderTopColor: '#383847', marginTop: 15, paddingTop: 10, flexDirection: 'row', gap: 24 },
+  actionButton: { paddingVertical: 4 },
+  commentsArea: { marginTop: 10 },
+  commentRow: { backgroundColor: '#171722', borderRadius: 9, padding: 10, marginTop: 7 },
+  commentText: { color: '#eee', fontSize: 14 },
   likeText: { color: '#ddd', fontWeight: '600' },
 });
