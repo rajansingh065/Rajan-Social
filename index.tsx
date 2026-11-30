@@ -1,63 +1,307 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+
+type Post = {
+  id: string;
+  user_id: string;
+  caption: string;
+  media_url: string | null;
+  media_type: 'image' | 'video' | 'text';
+  created_at: string;
+  likes: number;
+  liked: boolean;
+};
 
 export default function HomeScreen() {
-  const [likes, setLikes] = useState(0);
+  const [session, setSession] = useState<Session | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [caption, setCaption] = useState('');
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+      if (error) Alert.alert('Session error', error.message);
+      setSession(data.session);
+      setCheckingSession(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (session?.user) loadPosts();
+    else setPosts([]);
+  }, [session?.user.id]);
+
+  async function sendCode() {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail });
+    setBusy(false);
+    if (error) Alert.alert('OTP नहीं भेजा गया', error.message);
+    else {
+      setEmail(cleanEmail);
+      setOtpSent(true);
+      Alert.alert('कोड भेज दिया गया', 'अपने ईमेल में आया OTP यहाँ डालें।');
+    }
+  }
+
+  async function verifyCode() {
+    if (otp.trim().length < 6) {
+      Alert.alert('OTP जाँचें', 'ईमेल पर आया 6 अंकों का कोड डालें।');
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: otp.trim(),
+      type: 'email',
+    });
+    setBusy(false);
+    if (error) Alert.alert('लॉगिन नहीं हुआ', error.message);
+  }
+
+  async function loadPosts() {
+    setLoadingPosts(true);
+    const { data, error } = await supabase
+      .from('posts')
+      .select('id,user_id,caption,media_url,media_type,created_at')
+      .eq('visibility', 'public')
+      .order('created_at', { ascending: false })
+      .limit(40);
+    if (error) {
+      Alert.alert('पोस्ट लोड नहीं हुए', error.message);
+      setLoadingPosts(false);
+      return;
+    }
+    const postRows = data ?? [];
+    const ids = postRows.map((post) => post.id);
+    let likeRows: { post_id: string; user_id: string }[] = [];
+    if (ids.length) {
+      const { data: likes, error: likesError } = await supabase
+        .from('post_likes')
+        .select('post_id,user_id')
+        .in('post_id', ids);
+      if (!likesError) likeRows = likes ?? [];
+    }
+    setPosts(postRows.map((post) => {
+      const forPost = likeRows.filter((like) => like.post_id === post.id);
+      return {
+        ...post,
+        likes: forPost.length,
+        liked: forPost.some((like) => like.user_id === session?.user.id),
+      };
+    }));
+    setLoadingPosts(false);
+  }
+
+  async function publishPost() {
+    const text = caption.trim();
+    if (!text) {
+      Alert.alert('पोस्ट खाली है', 'पहले कुछ लिखें।');
+      return;
+    }
+    if (!session?.user) return;
+    setBusy(true);
+    const { error } = await supabase.from('posts').insert({
+      user_id: session.user.id,
+      caption: text,
+      media_type: 'text',
+      visibility: 'public',
+    });
+    setBusy(false);
+    if (error) Alert.alert('पोस्ट नहीं हुई', error.message);
+    else {
+      setCaption('');
+      loadPosts();
+    }
+  }
+
+  async function toggleLike(post: Post) {
+    if (!session?.user) return;
+    const nextLiked = !post.liked;
+    setPosts((current) => current.map((item) => item.id === post.id
+      ? { ...item, liked: nextLiked, likes: Math.max(0, item.likes + (nextLiked ? 1 : -1)) }
+      : item));
+    const result = nextLiked
+      ? await supabase.from('post_likes').insert({ post_id: post.id, user_id: session.user.id })
+      : await supabase.from('post_likes').delete().eq('post_id', post.id).eq('user_id', session.user.id);
+    if (result.error) {
+      Alert.alert('लाइक अपडेट नहीं हुआ', result.error.message);
+      loadPosts();
+    }
+  }
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) Alert.alert('लॉगआउट नहीं हुआ', error.message);
+  }
+
+  if (checkingSession) {
+    return <SafeAreaView style={styles.center}><ActivityIndicator size="large" color="#a78bfa" /></SafeAreaView>;
+  }
+
+  if (!session) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <KeyboardAvoidingView
+          style={styles.authWrap}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Text style={styles.logo}>RAJAN SOCIAL</Text>
+          <Text style={styles.tagline}>दुनिया से जुड़ने का नया अंदाज़ 🌍</Text>
+          <View style={styles.panel}>
+            <Text style={styles.heading}>{otpSent ? 'ईमेल OTP डालें' : 'स्वागत है!'}</Text>
+            <Text style={styles.muted}>
+              {otpSent ? email + ' पर भेजा गया 6 अंकों का कोड डालें।' : 'ईमेल से सुरक्षित लॉगिन या नया अकाउंट बनाएँ।'}
+            </Text>
+            {!otpSent ? (
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="आपका ईमेल"
+                placeholderTextColor="#888"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={styles.input}
+              />
+            ) : (
+              <TextInput
+                value={otp}
+                onChangeText={setOtp}
+                placeholder="6 अंकों का OTP"
+                placeholderTextColor="#888"
+                keyboardType="number-pad"
+                maxLength={6}
+                style={styles.input}
+              />
+            )}
+            <TouchableOpacity
+              style={[styles.primaryButton, busy && styles.disabled]}
+              disabled={busy}
+              onPress={otpSent ? verifyCode : sendCode}
+            >
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : 'ईमेल पर OTP भेजें'}</Text>}
+            </TouchableOpacity>
+            {otpSent && (
+              <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(''); }}>
+                <Text style={styles.link}>ईमेल बदलें / दोबारा शुरू करें</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+          <Text style={styles.footer}>जारी रखकर आप हमारे उपयोग नियमों से सहमत होते हैं।</Text>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.logo}>RAJAN SOCIAL</Text>
-      <Text style={styles.subtitle}>दुनिया से जुड़ने का नया अंदाज़ 🌍</Text>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {['आपकी स्टोरी', 'Rajan', 'दोस्त', 'दुनिया', 'क्रिएटर'].map((name, i) => (
-          <View style={styles.story} key={i}>
-            <View style={styles.circle}>
-              <Text style={styles.storyIcon}>👤</Text>
-            </View>
-            <Text style={styles.storyName}>{name}</Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      <View style={styles.card}>
-        <Text style={styles.name}>Rajan Singh</Text>
-        <Text style={styles.time}>अभी-अभी · सार्वजनिक</Text>
-        <Text style={styles.post}>
-          नमस्कार दोस्तों! स्वागत है Rajan Social में। ❤️
-        </Text>
-        <View style={styles.imagePlaceholder}>
-          <Text style={styles.imageText}>📸 पोस्ट की तस्वीर यहाँ दिखेगी</Text>
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.topBar}>
+        <View>
+          <Text style={styles.logoSmall}>RAJAN SOCIAL</Text>
+          <Text style={styles.muted}>नमस्ते, {session.user.email ?? 'दोस्त'} 👋</Text>
         </View>
-        <View style={styles.actions}>
-          <TouchableOpacity onPress={() => setLikes(likes + 1)}>
-            <Text style={styles.action}>❤️ पसंद {likes}</Text>
-          </TouchableOpacity>
-          <Text style={styles.action}>💬 टिप्पणी</Text>
-          <Text style={styles.action}>↗ साझा करें</Text>
-        </View>
+        <TouchableOpacity onPress={signOut}><Text style={styles.link}>लॉगआउट</Text></TouchableOpacity>
       </View>
-
-      <Text style={styles.footer}>Rajan Social — आपका अपना मंच 🌟</Text>
-    </ScrollView>
+      <View style={styles.composer}>
+        <Text style={styles.heading}>कुछ नया साझा करें</Text>
+        <TextInput
+          value={caption}
+          onChangeText={setCaption}
+          placeholder="आपके मन में क्या है?"
+          placeholderTextColor="#888"
+          multiline
+          style={[styles.input, styles.captionInput]}
+        />
+        <TouchableOpacity style={[styles.primaryButton, busy && styles.disabled]} disabled={busy} onPress={publishPost}>
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>पोस्ट करें</Text>}
+        </TouchableOpacity>
+      </View>
+      <View style={styles.feedHeader}>
+        <Text style={styles.heading}>नए पोस्ट</Text>
+        <TouchableOpacity onPress={loadPosts}><Text style={styles.link}>रीफ्रेश</Text></TouchableOpacity>
+      </View>
+      {loadingPosts ? (
+        <View style={styles.center}><ActivityIndicator color="#a78bfa" /></View>
+      ) : (
+        <FlatList
+          data={posts}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.feed}
+          ListEmptyComponent={<Text style={styles.muted}>अभी कोई सार्वजनिक पोस्ट नहीं है। पहली पोस्ट आप करें!</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.postCard}>
+              <Text style={styles.postAuthor}>Rajan Social सदस्य</Text>
+              <Text style={styles.postDate}>{new Date(item.created_at).toLocaleString('hi-IN')}</Text>
+              <Text style={styles.postCaption}>{item.caption}</Text>
+              <TouchableOpacity onPress={() => toggleLike(item)} style={styles.likeButton}>
+                <Text style={styles.likeText}>{item.liked ? '❤️ पसंद' : '♡ पसंद'} · {item.likes}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        />
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#101018', padding: 16 },
-  logo: { color: '#ffffff', fontSize: 27, fontWeight: 'bold', marginTop: 25 },
-  subtitle: { color: '#aaa', marginBottom: 25 },
-  story: { alignItems: 'center', marginRight: 16 },
-  circle: { width: 65, height: 65, borderRadius: 35, borderWidth: 3, borderColor: '#a855f7', justifyContent: 'center', alignItems: 'center' },
-  storyIcon: { fontSize: 28 },
-  storyName: { color: 'white', marginTop: 6 },
-  card: { backgroundColor: '#20202c', borderRadius: 15, padding: 15, marginTop: 25 },
-  name: { color: 'white', fontSize: 17, fontWeight: 'bold' },
-  time: { color: '#999', marginTop: 4 },
-  post: { color: 'white', fontSize: 16, marginVertical: 18 },
-  imagePlaceholder: { height: 180, backgroundColor: '#303044', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  imageText: { color: '#ccc' },
-  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 },
-  action: { color: 'white', fontSize: 13 },
-  footer: { color: '#999', textAlign: 'center', marginVertical: 30 }
+  safe: { flex: 1, backgroundColor: '#101018' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101018' },
+  authWrap: { flex: 1, justifyContent: 'center', padding: 22 },
+  logo: { color: '#fff', fontSize: 32, fontWeight: '800', letterSpacing: 1 },
+  logoSmall: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },
+  tagline: { color: '#aaa', marginTop: 8, marginBottom: 32 },
+  panel: { backgroundColor: '#20202c', borderRadius: 18, padding: 20 },
+  heading: { color: '#fff', fontSize: 19, fontWeight: '700' },
+  muted: { color: '#aaa', marginTop: 7, lineHeight: 20 },
+  input: { backgroundColor: '#151520', color: '#fff', borderColor: '#39394b', borderWidth: 1, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 13, marginTop: 18, fontSize: 16 },
+  primaryButton: { backgroundColor: '#7c3aed', borderRadius: 11, padding: 14, alignItems: 'center', marginTop: 16, minHeight: 48, justifyContent: 'center' },
+  disabled: { opacity: 0.6 },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  link: { color: '#c4b5fd', fontWeight: '600', paddingVertical: 10 },
+  footer: { color: '#777', textAlign: 'center', marginTop: 25, fontSize: 12 },
+  topBar: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomColor: '#292936', borderBottomWidth: 1 },
+  composer: { margin: 16, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
+  captionInput: { minHeight: 75, textAlignVertical: 'top' },
+  feedHeader: { paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  feed: { padding: 16, paddingBottom: 30, gap: 12 },
+  postCard: { backgroundColor: '#20202c', borderRadius: 14, padding: 16 },
+  postAuthor: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  postDate: { color: '#888', fontSize: 11, marginTop: 3 },
+  postCaption: { color: '#f3f3f7', fontSize: 16, lineHeight: 23, marginTop: 14 },
+  likeButton: { borderTopWidth: 1, borderTopColor: '#383847', marginTop: 15, paddingTop: 12 },
+  likeText: { color: '#ddd', fontWeight: '600' },
 });
