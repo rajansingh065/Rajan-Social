@@ -500,7 +500,7 @@ export default function HomeScreen() {
         <TouchableOpacity style={styles.secondaryButton} onPress={choosePostImage}><Text style={styles.buttonText}>{pickedImage ? 'मीडिया बदलें' : '📷 फोटो / वीडियो चुनें'}</Text></TouchableOpacity>
         {pickedImage && <View style={styles.selectedImageWrap}>{pickedImage.type === 'video' ? <MediaVideo uri={pickedImage.uri} style={styles.selectedImage} muted loop /> : <Image source={{ uri: pickedImage.uri }} style={styles.selectedImage} />}<TouchableOpacity onPress={() => setPickedImage(null)}><Text style={styles.link}>मीडिया हटाएँ</Text></TouchableOpacity></View>}
         <TouchableOpacity style={[styles.primaryButton, busy && styles.disabled]} disabled={busy} onPress={publishPost}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{uploadingImage ? 'फोटो अपलोड हो रही है…' : 'पोस्ट करें'}</Text>}
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{uploadingImage ? 'मीडिया अपलोड हो रही है…' : 'पोस्ट करें'}</Text>}
         </TouchableOpacity>
       </View>
       <View style={styles.feedHeader}>
