@@ -28,7 +28,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     if (!conversationId) return;
     const timer = setInterval(() => { void loadMessages(conversationId, true); }, 5000);
     return () => clearInterval(timer);
-  }, [conversationId]);
+  }, [conversationId, readReceiptsEnabled]);
 
   async function loadInbox() {
     const { data: memberships, error } = await supabase.from('conversation_members')
