@@ -1,3 +1,5 @@
+create schema if not exists private;
+
 create or replace function private.can_send_message_to_conversation(target_conversation uuid)
 returns boolean
 language sql
