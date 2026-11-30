@@ -381,6 +381,27 @@ export default function HomeScreen() {
     ]);
   }
 
+  async function submitPostReport(post: Post, reason: string) {
+    if (!session?.user || post.user_id === session.user.id) return;
+    const { error } = await supabase.from('reports').insert({
+      reporter_id: session.user.id,
+      target_type: 'post',
+      target_id: post.id,
+      reason,
+    });
+    if (error) Alert.alert('रिपोर्ट नहीं भेजी गई', error.message);
+    else Alert.alert('रिपोर्ट भेज दी गई', 'पोस्ट की समीक्षा की जाएगी।');
+  }
+
+  function reportPost(post: Post) {
+    Alert.alert('पोस्ट रिपोर्ट करें', 'इस पोस्ट में क्या समस्या है?', [
+      { text: 'स्पैम', onPress: () => void submitPostReport(post, 'spam') },
+      { text: 'परेशान करना या बुलिंग', onPress: () => void submitPostReport(post, 'bullying_or_harassment') },
+      { text: 'अनुचित सामग्री', onPress: () => void submitPostReport(post, 'inappropriate_content') },
+      { text: 'रद्द करें', style: 'cancel' },
+    ]);
+  }
+
   async function toggleLike(post: Post) {
     if (!session?.user) return;
     const nextLiked = !post.liked;
@@ -534,6 +555,11 @@ export default function HomeScreen() {
                 {item.user_id === session.user.id && (
                   <TouchableOpacity onPress={() => deletePost(item)} style={styles.actionButton}>
                     <Text style={[styles.likeText, { color: '#fca5a5' }]}>🗑 पोस्ट डिलीट</Text>
+                  </TouchableOpacity>
+                )}
+                {item.user_id !== session.user.id && (
+                  <TouchableOpacity onPress={() => reportPost(item)} style={styles.actionButton}>
+                    <Text style={[styles.likeText, { color: '#fca5a5' }]}>रिपोर्ट</Text>
                   </TouchableOpacity>
                 )}
               </View>
