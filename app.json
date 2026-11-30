@@ -15,7 +15,8 @@
           "cameraPermission": "Rajan Social को फोटो लेने के लिए कैमरा चाहिए।",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true
