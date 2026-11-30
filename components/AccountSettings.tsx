@@ -34,7 +34,7 @@ export default function AccountSettings({ userId }: { userId: string }) {
   async function loadSettings() {
     setLoading(true);
     const { data, error } = await supabase.from('profiles')
-      .select('is_private,notifications_enabled,show_activity_status,allow_comments_from,allow_tags,read_receipts_enabled,data_saver_enabled')
+      .select('is_private,notifications_enabled,show_activity_status,allow_comments_from,allow_tags,allow_messages_from,read_receipts_enabled,data_saver_enabled')
       .eq('id', userId).maybeSingle();
     if (error) Alert.alert('सेटिंग्स नहीं खुलीं', error.message);
     else if (data) setSettings({ ...defaults, ...data });
@@ -64,7 +64,7 @@ export default function AccountSettings({ userId }: { userId: string }) {
         {savingKey === key ? <ActivityIndicator color="#c4b5fd" /> : (
           <Switch
             value={typeof value === 'boolean' ? value : value === 'everyone'}
-            onValueChange={(enabled) => updateSetting(key, (key === 'allow_comments_from' || key === 'allow_tags' ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
+            onValueChange={(enabled) => updateSetting(key, (key === 'allow_comments_from' || key === 'allow_tags' || key === 'allow_messages_from' ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
             trackColor={{ false: '#4b4b5b', true: '#7652b5' }}
             thumbColor={(typeof value === 'boolean' ? value : value === 'everyone') ? '#fff' : '#d1d1d8'}
           />
