@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { supabase } from '../supabase';
+import { sendSocialPush } from '../push';
 
 type Person = { id: string; full_name: string | null; username: string | null; allow_messages_from?: string };
 type Message = { id: string; sender_id: string; body: string; created_at: string; read_at: string | null };
@@ -190,6 +191,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     });
     setSending(false);
     if (error) { Alert.alert('मैसेज नहीं गया', error.message); return; }
+    if (activePerson) void sendSocialPush(activePerson.id, 'message', conversationId);
     setDraft('');
     await loadMessages();
     await loadInbox();
