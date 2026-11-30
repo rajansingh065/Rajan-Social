@@ -66,6 +66,7 @@ export default function HomeScreen() {
   const [expandedComments, setExpandedComments] = useState<string | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, Comment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [pushRegistrationVersion, setPushRegistrationVersion] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -93,7 +94,7 @@ export default function HomeScreen() {
       setProfileName('');
       setCommentsByPost({});
     }
-  }, [session?.user.id]);
+  }, [session?.user.id, pushRegistrationVersion]);
 
   useEffect(() => {
     const userId = session?.user.id;
@@ -463,7 +464,7 @@ export default function HomeScreen() {
       </View>
       <StoriesBar userId={session.user.id} />
       <PeopleSearch userId={session.user.id} />
-      <AccountSettings userId={session.user.id} />
+      <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} />
       <Notifications userId={session.user.id} />
       <DirectMessages userId={session.user.id} />
       <View style={styles.composer}>
