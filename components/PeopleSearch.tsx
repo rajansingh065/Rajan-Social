@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { supabase } from '../supabase';
+import { sendSocialPush } from '../push';
 
 type Person = { id: string; full_name: string | null; username: string | null; is_private: boolean };
 type IncomingRequest = { id: string; requester_id: string; person: Person };
@@ -85,15 +86,17 @@ export default function PeopleSearch({ userId }: { userId: string }) {
       return;
     }
     if (person.is_private) {
-      const { error } = await supabase.from('follow_requests').insert({ requester_id: userId, target_id: person.id });
+      const { data: request, error } = await supabase.from('follow_requests').insert({ requester_id: userId, target_id: person.id }).select('id').single();
       setBusyId(null);
-      if (error) { Alert.alert('रिक्वेस्ट नहीं भेजी गई', error.message); return; }
+      if (error || !request) { Alert.alert('रिक्वेस्ट नहीं भेजी गई', error?.message ?? 'कृपया फिर कोशिश करें।'); return; }
+      void sendSocialPush(person.id, 'follow_request', request.id);
       setOutgoingRequests((current) => [...current, person.id]);
       return;
     }
     const { error } = await supabase.from('follows').insert({ follower_id: userId, following_id: person.id });
     setBusyId(null);
     if (error) { Alert.alert('फॉलो नहीं हुआ', error.message); return; }
+    void sendSocialPush(person.id, 'follow', person.id);
     setFollowing((current) => [...current, person.id]);
   }
 
