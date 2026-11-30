@@ -50,6 +50,9 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [profileName, setProfileName] = useState('');
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
+  const [profileAvatarPath, setProfileAvatarPath] = useState<string | null>(null);
+  const [pickedAvatar, setPickedAvatar] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [expandedComments, setExpandedComments] = useState<string | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, Comment[]>>({});
@@ -85,9 +88,16 @@ export default function HomeScreen() {
 
   async function loadProfile() {
     if (!session?.user) return;
-    const { data, error } = await supabase.from('profiles').select('full_name,username').eq('id', session.user.id).maybeSingle();
+    const { data, error } = await supabase.from('profiles').select('full_name,username,avatar_url').eq('id', session.user.id).maybeSingle();
     if (error) { Alert.alert('प्रोफाइल लोड नहीं हुई', error.message); return; }
-    if (data) setProfileName(data.full_name ?? data.username ?? '');
+    if (data) {
+      setProfileName(data.full_name ?? data.username ?? '');
+      setProfileAvatarPath(data.avatar_url ?? null);
+      if (data.avatar_url) {
+        const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(data.avatar_url, 3600);
+        setProfileAvatarUrl(signed?.signedUrl ?? null);
+      } else setProfileAvatarUrl(null);
+    }
     else {
       const suggested = (session.user.email ?? 'member').split('@')[0].slice(0, 40);
       const { error: createError } = await supabase.from('profiles').insert({ id: session.user.id, full_name: suggested });
@@ -96,15 +106,45 @@ export default function HomeScreen() {
     }
   }
 
+  async function chooseProfileAvatar() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) { Alert.alert('अनुमति जरूरी है', 'प्रोफाइल फोटो चुनने के लिए फोटो लाइब्रेरी की अनुमति दें।'); return; }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 });
+    if (!result.canceled && result.assets[0]) setPickedAvatar(result.assets[0]);
+  }
+
   async function saveProfile() {
     if (!session?.user) return;
     const name = profileName.trim();
     if (!name) { Alert.alert('नाम लिखें', 'प्रोफाइल नाम खाली नहीं हो सकता।'); return; }
     setProfileBusy(true);
-    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name }, { onConflict: 'id' });
+    let avatarPath = profileAvatarPath;
+    if (pickedAvatar) {
+      try {
+        const response = await fetch(pickedAvatar.uri);
+        const blob = await response.blob();
+        const ext = (pickedAvatar.mimeType?.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+        avatarPath = `${session.user.id}/${Date.now()}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from('avatars').upload(avatarPath, blob, { contentType: pickedAvatar.mimeType ?? 'image/jpeg', upsert: false });
+        if (uploadError) throw uploadError;
+      } catch (uploadError: any) {
+        setProfileBusy(false);
+        Alert.alert('प्रोफाइल फोटो अपलोड नहीं हुई', uploadError?.message ?? 'कृपया फिर कोशिश करें।');
+        return;
+      }
+    }
+    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
     setProfileBusy(false);
     if (error) Alert.alert('प्रोफाइल सेव नहीं हुई', error.message);
-    else Alert.alert('सेव हो गया', 'आपका प्रोफाइल नाम अपडेट हो गया।');
+    else {
+      setProfileAvatarPath(avatarPath);
+      setPickedAvatar(null);
+      if (avatarPath) {
+        const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(avatarPath, 3600);
+        setProfileAvatarUrl(signed?.signedUrl ?? null);
+      }
+      Alert.alert('सेव हो गया', 'आपकी प्रोफाइल अपडेट हो गई।');
+    }
   }
 
   async function loadComments(postId: string) {
@@ -345,6 +385,8 @@ export default function HomeScreen() {
       </View>
       <View style={styles.profilePanel}>
         <Text style={styles.heading}>आपकी प्रोफाइल</Text>
+        {(pickedAvatar || profileAvatarUrl) ? <Image source={{ uri: pickedAvatar?.uri ?? profileAvatarUrl ?? undefined }} style={styles.profileAvatar} /> : <View style={styles.profileAvatarPlaceholder}><Text style={styles.profileAvatarInitial}>{(profileName || 'R').slice(0, 1).toUpperCase()}</Text></View>}
+        <TouchableOpacity style={styles.secondaryButton} onPress={chooseProfileAvatar}><Text style={styles.buttonText}>{pickedAvatar ? 'फोटो बदलें' : '📷 प्रोफाइल फोटो चुनें'}</Text></TouchableOpacity>
         <TextInput value={profileName} onChangeText={setProfileName} placeholder="आपका नाम" placeholderTextColor="#888" style={styles.input} maxLength={60} />
         <TouchableOpacity style={[styles.secondaryButton, profileBusy && styles.disabled]} disabled={profileBusy} onPress={saveProfile}>
           {profileBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>प्रोफाइल सेव करें</Text>}
@@ -437,6 +479,9 @@ const styles = StyleSheet.create({
   footer: { color: '#777', textAlign: 'center', marginTop: 25, fontSize: 12 },
   topBar: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomColor: '#292936', borderBottomWidth: 1 },
   profilePanel: { marginHorizontal: 16, marginTop: 14, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
+  profileAvatar: { width: 82, height: 82, borderRadius: 41, alignSelf: 'center', marginTop: 12, backgroundColor: '#39394b' },
+  profileAvatarPlaceholder: { width: 82, height: 82, borderRadius: 41, alignSelf: 'center', marginTop: 12, backgroundColor: '#45405f', alignItems: 'center', justifyContent: 'center' },
+  profileAvatarInitial: { color: '#fff', fontSize: 30, fontWeight: '800' },
   secondaryButton: { backgroundColor: '#45405f', borderRadius: 10, padding: 12, alignItems: 'center', marginTop: 10, minHeight: 44, justifyContent: 'center' },
   composer: { margin: 16, marginTop: 12, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
   captionInput: { minHeight: 75, textAlignVertical: 'top' },
