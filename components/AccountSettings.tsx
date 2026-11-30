@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { supabase } from '../supabase';
 
 type Settings = {
@@ -68,10 +68,23 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.description}>{description}</Text>
         </View>
-        {savingKey === key ? <ActivityIndicator color="#c4b5fd" /> : (
+        {savingKey === key ? <ActivityIndicator color="#c4b5fd" /> : key === 'allow_messages_from' ? (
+          <View style={styles.messageOptions}>
+            {([
+              ['everyone', 'सब'],
+              ['followers', 'फॉलोअर्स'],
+              ['nobody', 'कोई नहीं'],
+            ] as const).map(([option, label]) => (
+              <TouchableOpacity key={option} onPress={() => updateSetting('allow_messages_from', option)}
+                style={[styles.messageOption, value === option && styles.messageOptionActive]}>
+                <Text style={[styles.messageOptionText, value === option && styles.messageOptionTextActive]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
           <Switch
             value={typeof value === 'boolean' ? value : value === 'everyone'}
-            onValueChange={(enabled) => updateSetting(key, ((key === 'allow_comments_from' || key === 'allow_messages_from') ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
+            onValueChange={(enabled) => updateSetting(key, ((key === 'allow_comments_from') ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
             trackColor={{ false: '#4b4b5b', true: '#7652b5' }}
             thumbColor={(typeof value === 'boolean' ? value : value === 'everyone') ? '#fff' : '#d1d1d8'}
           />
@@ -104,6 +117,11 @@ const styles = StyleSheet.create({
   heading: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#383847', paddingVertical: 12, gap: 12 },
   copy: { flex: 1 },
+  messageOptions: { flexDirection: 'row', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' },
+  messageOption: { paddingHorizontal: 7, paddingVertical: 7, borderRadius: 9, backgroundColor: '#343442' },
+  messageOptionActive: { backgroundColor: '#7652b5' },
+  messageOptionText: { color: '#ccc', fontSize: 10, fontWeight: '600' },
+  messageOptionTextActive: { color: '#fff' },
   title: { color: '#fff', fontSize: 14, fontWeight: '600' },
   description: { color: '#aaa', fontSize: 11, marginTop: 3 },
 });
