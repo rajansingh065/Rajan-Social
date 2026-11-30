@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../supabase';
+import MediaVideo from './MediaVideo';
 
-type Story = { id: string; user_id: string; media_url: string; created_at: string; author_name: string; signed_url: string };
+type Story = { id: string; user_id: string; media_url: string; media_type: 'image' | 'video'; created_at: string; author_name: string; signed_url: string };
 
 export default function StoriesBar({ userId }: { userId: string }) {
   const [stories, setStories] = useState<Story[]>([]);
@@ -15,7 +16,7 @@ export default function StoriesBar({ userId }: { userId: string }) {
     setLoading(true);
     const { data, error } = await supabase
       .from('stories')
-      .select('id,user_id,media_url,created_at,profiles(full_name,username)')
+      .select('id,user_id,media_url,media_type,created_at,profiles(full_name,username)')
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false })
       .limit(40);
@@ -32,6 +33,7 @@ export default function StoriesBar({ userId }: { userId: string }) {
         id: row.id,
         user_id: row.user_id,
         media_url: row.media_url,
+        media_type: row.media_type === 'video' ? 'video' : 'image',
         created_at: row.created_at,
         author_name: row.profiles?.full_name ?? row.profiles?.username ?? 'सदस्य',
         signed_url: signed.signedUrl,
@@ -65,11 +67,12 @@ export default function StoriesBar({ userId }: { userId: string }) {
       Alert.alert('अनुमति जरूरी है', 'स्टोरी लगाने के लिए फोटो लाइब्रेरी की अनुमति दें।');
       return;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.82 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: true, quality: 0.82 });
     if (result.canceled || !result.assets[0]) return;
     setUploading(true);
     try {
       const asset = result.assets[0];
+      if (asset.fileSize && asset.fileSize > 100 * 1024 * 1024) throw new Error('स्टोरी के लिए 100 MB से छोटी फोटो या वीडियो चुनें।');
       const response = await fetch(asset.uri);
       const blob = await response.blob();
       const ext = (asset.mimeType?.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
@@ -77,7 +80,7 @@ export default function StoriesBar({ userId }: { userId: string }) {
       const { error: uploadError } = await supabase.storage.from('stories').upload(path, blob, { contentType: asset.mimeType ?? 'image/jpeg', upsert: false });
       if (uploadError) throw uploadError;
       const expiresAt = new Date(Date.now() + 26 * 60 * 60 * 1000).toISOString();
-      const { error: insertError } = await supabase.from('stories').insert({ user_id: userId, media_url: path, media_type: 'image', expires_at: expiresAt });
+      const { error: insertError } = await supabase.from('stories').insert({ user_id: userId, media_url: path, media_type: asset.type === 'video' ? 'video' : 'image', expires_at: expiresAt });
       if (insertError) {
         await supabase.storage.from('stories').remove([path]);
         throw insertError;
@@ -104,14 +107,14 @@ export default function StoriesBar({ userId }: { userId: string }) {
         </TouchableOpacity>
         {loading && stories.length === 0 ? <ActivityIndicator color="#a78bfa" /> : stories.map((story) => (
           <TouchableOpacity key={story.id} style={styles.storyItem} onPress={() => setActiveStory(story)}>
-            <Image source={{ uri: story.signed_url }} style={styles.circleImage} />
+            {story.media_type === 'video' ? <View style={styles.videoCircle}><Text style={styles.videoPlay}>▶</Text></View> : <Image source={{ uri: story.signed_url }} style={styles.circleImage} />}
             <Text style={styles.name} numberOfLines={1}>{story.author_name}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
       <Modal visible={!!activeStory} transparent animationType="fade" onRequestClose={() => setActiveStory(null)}>
         <View style={styles.viewer}>
-          {!!activeStory && <Image source={{ uri: activeStory.signed_url }} style={styles.fullImage} resizeMode="contain" />}
+          {!!activeStory && (activeStory.media_type === 'video' ? <MediaVideo key={activeStory.id} uri={activeStory.signed_url} style={styles.fullImage} autoPlay loop /> : <Image source={{ uri: activeStory.signed_url }} style={styles.fullImage} resizeMode="contain" />)}
           <TouchableOpacity style={styles.close} onPress={() => setActiveStory(null)}><Text style={styles.closeText}>बंद करें ✕</Text></TouchableOpacity>
           {!!activeStory && <Text style={styles.viewerName}>{activeStory.author_name}</Text>}
           {!!activeStory && activeStory.user_id === userId && (
@@ -135,6 +138,8 @@ const styles = StyleSheet.create({
   addCircle: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#45405f', borderWidth: 2, borderColor: '#a78bfa', alignItems: 'center', justifyContent: 'center' },
   plus: { color: '#fff', fontSize: 30, lineHeight: 34 },
   circleImage: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: '#a78bfa' },
+  videoCircle: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: '#a78bfa', backgroundColor: '#39334f', alignItems: 'center', justifyContent: 'center' },
+  videoPlay: { color: '#fff', fontSize: 18 },
   name: { color: '#ddd', fontSize: 10, marginTop: 5, maxWidth: 66 },
   viewer: { flex: 1, backgroundColor: '#08080d', justifyContent: 'center', alignItems: 'center' },
   fullImage: { width: '100%', height: '82%' },
