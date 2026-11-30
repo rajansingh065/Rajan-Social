@@ -330,17 +330,20 @@ export default function HomeScreen() {
     let mediaPath: string | null = null;
     if (pickedImage) {
       setUploadingImage(true);
-      const response = await fetch(pickedImage.uri);
-      const blob = await response.blob();
-      const ext = (pickedImage.mimeType?.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-      mediaPath = `${session.user.id}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage.from('post-media').upload(mediaPath, blob, { contentType: pickedImage.mimeType ?? (pickedImage.type === 'video' ? 'video/mp4' : 'image/jpeg'), upsert: false });
-      setUploadingImage(false);
-      if (uploadError) {
+      try {
+        const response = await fetch(pickedImage.uri);
+        const blob = await response.blob();
+        const ext = (pickedImage.mimeType?.split('/')[1] || (pickedImage.type === 'video' ? 'mp4' : 'jpg')).replace('jpeg', 'jpg');
+        mediaPath = `${session.user.id}/${Date.now()}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from('post-media').upload(mediaPath, blob, { contentType: pickedImage.mimeType ?? (pickedImage.type === 'video' ? 'video/mp4' : 'image/jpeg'), upsert: false });
+        if (uploadError) throw uploadError;
+      } catch (uploadError: any) {
+        setUploadingImage(false);
         setBusy(false);
-        Alert.alert('मीडिया अपलोड नहीं हुई', uploadError.message);
+        Alert.alert('मीडिया अपलोड नहीं हुई', uploadError?.message ?? 'कृपया फिर कोशिश करें।');
         return;
       }
+      setUploadingImage(false);
     }
     const { error } = await supabase.from('posts').insert({
       user_id: session.user.id,
