@@ -68,11 +68,12 @@ Deno.serve(async (req: Request) => {
     if (profileError) return json({ error: "Could not check notification preference" }, 500);
     if (recipientProfile?.notifications_enabled === false) return json({ skipped: true, reason: "notifications disabled" });
 
-    const { data: tokens, error: tokenError } = await admin.from("push_tokens")
+    const { data: tokenRows, error: tokenError } = await admin.from("push_tokens")
       .select("id,expo_push_token")
       .eq("user_id", recipientId);
     if (tokenError) return json({ error: "Could not load device tokens" }, 500);
-    if (!tokens?.length) return json({ skipped: true, reason: "no registered devices" });
+    const tokens = (tokenRows ?? []) as Array<{ id: string; expo_push_token: string }>;
+    if (!tokens.length) return json({ skipped: true, reason: "no registered devices" });
 
     let sent = 0;
     const invalidTokenIds: string[] = [];
@@ -94,7 +95,7 @@ Deno.serve(async (req: Request) => {
       if (!response.ok) return json({ error: "Expo Push Service request failed" }, 502);
       const result = await response.json();
       const tickets = Array.isArray(result.data) ? result.data : [result.data];
-      tickets.forEach((ticket: any, index: number) => {
+      tickets.forEach((ticket: { status?: string; details?: { error?: string } }, index: number) => {
         if (ticket?.status === "ok") sent += 1;
         else if (ticket?.details?.error === "DeviceNotRegistered") invalidTokenIds.push(batch[index].id);
       });
