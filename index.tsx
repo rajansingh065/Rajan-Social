@@ -20,6 +20,7 @@ import StoriesBar from './components/StoriesBar';
 import PeopleSearch from './components/PeopleSearch';
 import DirectMessages from './components/DirectMessages';
 import AccountSettings from './components/AccountSettings';
+import Notifications from './components/Notifications';
 
 type Post = {
   id: string;
@@ -345,6 +346,7 @@ export default function HomeScreen() {
       <StoriesBar userId={session.user.id} />
       <PeopleSearch userId={session.user.id} />
       <AccountSettings userId={session.user.id} />
+      <Notifications userId={session.user.id} />
       <DirectMessages userId={session.user.id} />
       <View style={styles.composer}>
         <Text style={styles.heading}>कुछ नया साझा करें</Text>
