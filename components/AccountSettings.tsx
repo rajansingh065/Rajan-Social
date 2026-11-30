@@ -8,6 +8,7 @@ type Settings = {
   show_activity_status: boolean;
   allow_comments_from: string;
   allow_tags: string;
+  allow_messages_from: string;
   read_receipts_enabled: boolean;
   data_saver_enabled: boolean;
 };
@@ -18,6 +19,7 @@ const defaults: Settings = {
   show_activity_status: true,
   allow_comments_from: 'everyone',
   allow_tags: 'everyone',
+  allow_messages_from: 'everyone',
   read_receipts_enabled: true,
   data_saver_enabled: false,
 };
@@ -64,7 +66,7 @@ export default function AccountSettings({ userId }: { userId: string }) {
             value={typeof value === 'boolean' ? value : value === 'everyone'}
             onValueChange={(enabled) => updateSetting(key, (key === 'allow_comments_from' || key === 'allow_tags' ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
             trackColor={{ false: '#4b4b5b', true: '#7652b5' }}
-            thumbColor={value ? '#fff' : '#d1d1d8'}
+            thumbColor={(typeof value === 'boolean' ? value : value === 'everyone') ? '#fff' : '#d1d1d8'}
           />
         )}
       </View>
@@ -77,10 +79,11 @@ export default function AccountSettings({ userId }: { userId: string }) {
       {loading ? <ActivityIndicator color="#c4b5fd" style={{ marginTop: 16 }} /> : (
         <>
           {settingRow('is_private', 'प्राइवेट अकाउंट', 'चालू करने पर नए फॉलोअर्स को आपकी मंजूरी चाहिए।')}
-          {settingRow('notifications_enabled', 'नोटिफिकेशन', 'ऐप नोटिफिकेशन की अनुमति सेटिंग।')}
+          {settingRow('notifications_enabled', 'नोटिफिकेशन', 'ऐप नोटिफिकेशन पाने की आपकी पसंद सेव करें।')}
           {settingRow('show_activity_status', 'एक्टिविटी स्टेटस', 'दूसरे सदस्यों को आपकी सक्रिय स्थिति दिखाएँ।')}
           {settingRow('allow_comments_from', 'कमेंट की अनुमति', 'कौन आपकी पोस्ट पर कमेंट कर सकता है।')}
           {settingRow('allow_tags', 'टैग की अनुमति', 'दूसरे सदस्य आपको पोस्ट में टैग कर सकते हैं।')}
+          {settingRow('allow_messages_from', 'मैसेज की अनुमति', 'सभी से मैसेज लें या मैसेज बंद करें।')}
           {settingRow('read_receipts_enabled', 'रीड रिसीट', 'मैसेज पढ़ने की जानकारी दिखाएँ।')}
           {settingRow('data_saver_enabled', 'डेटा सेवर', 'कम डेटा उपयोग करने की प्राथमिकता सेव करें।')}
         </>
