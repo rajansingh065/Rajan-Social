@@ -78,7 +78,25 @@ export default function DirectMessages({ userId }: { userId: string }) {
     setPeople((data ?? []) as Person[]);
   }
 
+  async function canMessage(person: Person) {
+    if (person.allow_messages_from === 'nobody') return false;
+    if (person.allow_messages_from === 'followers') {
+      const { data, error } = await supabase.from('follows').select('follower_id')
+        .eq('follower_id', userId).eq('following_id', person.id).maybeSingle();
+      if (error) {
+        Alert.alert('मैसेज अनुमति जाँच नहीं हुई', error.message);
+        return false;
+      }
+      return !!data;
+    }
+    return true;
+  }
+
   async function openExistingChat(item: InboxItem) {
+    if (!(await canMessage(item.person))) {
+      Alert.alert('मैसेज उपलब्ध नहीं', 'इस सदस्य ने केवल अपने फॉलोअर्स से मैसेज लेने की अनुमति दी है।');
+      return;
+    }
     setLoading(true);
     setActivePerson(item.person);
     setConversationId(item.conversationId);
@@ -88,8 +106,10 @@ export default function DirectMessages({ userId }: { userId: string }) {
   }
 
   async function openChat(person: Person) {
-    if (person.allow_messages_from === 'nobody') {
-      Alert.alert('मैसेज उपलब्ध नहीं', 'इस सदस्य ने मैसेज बंद रखे हैं।');
+    if (!(await canMessage(person))) {
+      Alert.alert('मैसेज उपलब्ध नहीं', person.allow_messages_from === 'nobody'
+        ? 'इस सदस्य ने मैसेज बंद रखे हैं।'
+        : 'यह सदस्य केवल अपने फॉलोअर्स से मैसेज लेता है।');
       return;
     }
     setLoading(true);
@@ -160,6 +180,10 @@ export default function DirectMessages({ userId }: { userId: string }) {
   async function sendMessage() {
     const body = draft.trim();
     if (!body || !conversationId) return;
+    if (activePerson && !(await canMessage(activePerson))) {
+      Alert.alert('मैसेज नहीं भेज सकते', 'इस सदस्य की मैसेज अनुमति बदल गई है।');
+      return;
+    }
     setSending(true);
     const { error } = await supabase.from('messages').insert({
       conversation_id: conversationId, sender_id: userId, body,
