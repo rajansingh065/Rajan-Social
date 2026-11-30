@@ -15,12 +15,18 @@ import {
 } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
+import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
 import { supabase } from './supabase';
 import StoriesBar from './components/StoriesBar';
 import PeopleSearch from './components/PeopleSearch';
 import DirectMessages from './components/DirectMessages';
 import AccountSettings from './components/AccountSettings';
 import Notifications from './components/Notifications';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
+});
 
 type Post = {
   id: string;
@@ -87,6 +93,39 @@ export default function HomeScreen() {
       setProfileName('');
       setCommentsByPost({});
     }
+  }, [session?.user.id]);
+
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!userId || Platform.OS === 'web') return;
+    let active = true;
+    async function registerPushToken() {
+      const { data: preferences } = await supabase.from('profiles')
+        .select('notifications_enabled').eq('id', userId).maybeSingle();
+      if (preferences?.notifications_enabled === false) return;
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'Rajan Social', importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250], lightColor: '#a78bfa',
+        });
+      }
+      const current = await Notifications.getPermissionsAsync();
+      const permission = current.status === 'granted' ? current : await Notifications.requestPermissionsAsync();
+      if (permission.status !== 'granted') return;
+      const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+      if (!projectId) {
+        console.warn('Push token registration skipped: EAS projectId is not configured.');
+        return;
+      }
+      const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+      if (!active) return;
+      const { error } = await supabase.from('push_tokens').upsert({
+        user_id: userId, expo_push_token: token, device_label: Platform.OS,
+      }, { onConflict: 'expo_push_token' });
+      if (error) console.warn('Push token save failed:', error.message);
+    }
+    void registerPushToken().catch((error) => console.warn('Push registration failed:', error));
+    return () => { active = false; };
   }, [session?.user.id]);
 
   async function loadProfile() {
