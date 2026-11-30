@@ -20,11 +20,13 @@ const webStorage = {
   },
 };
 
+const isWebServerRender = Platform.OS === 'web' && typeof window === 'undefined';
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     storage: Platform.OS === 'web' ? webStorage : AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
+    autoRefreshToken: !isWebServerRender,
+    persistSession: !isWebServerRender,
     detectSessionInUrl: false,
   },
 });
