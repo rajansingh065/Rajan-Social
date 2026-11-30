@@ -23,6 +23,7 @@ import PeopleSearch from './components/PeopleSearch';
 import DirectMessages from './components/DirectMessages';
 import AccountSettings from './components/AccountSettings';
 import Notifications from './components/Notifications';
+import MediaVideo from './components/MediaVideo';
 import { sendSocialPush } from './push';
 
 ExpoNotifications.setNotificationHandler({
@@ -285,7 +286,7 @@ export default function HomeScreen() {
       if (!likesError) likeRows = likes ?? [];
     }
     const signedUrls: Record<string, string> = {};
-    await Promise.all(postRows.filter((post) => post.media_url && post.media_type === 'image').map(async (post) => {
+    await Promise.all(postRows.filter((post) => post.media_url && post.media_type !== 'text').map(async (post) => {
       const { data: signed } = await supabase.storage.from('post-media').createSignedUrl(post.media_url as string, 3600);
       if (signed?.signedUrl) signedUrls[post.id] = signed.signedUrl;
     }));
@@ -310,7 +311,7 @@ export default function HomeScreen() {
       Alert.alert('अनुमति जरूरी है', 'फोटो चुनने के लिए फोटो लाइब्रेरी की अनुमति दें।');
       return;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.82 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: true, quality: 0.82 });
     if (!result.canceled && result.assets[0]) setPickedImage(result.assets[0]);
   }
 
@@ -321,6 +322,10 @@ export default function HomeScreen() {
       return;
     }
     if (!session?.user) return;
+    if (pickedImage?.fileSize && pickedImage.fileSize > 100 * 1024 * 1024) {
+      Alert.alert('मीडिया बहुत बड़ी है', 'पोस्ट के लिए 100 MB से छोटी फोटो या वीडियो चुनें।');
+      return;
+    }
     setBusy(true);
     let mediaPath: string | null = null;
     if (pickedImage) {
@@ -341,7 +346,7 @@ export default function HomeScreen() {
       user_id: session.user.id,
       caption: text,
       media_url: mediaPath,
-      media_type: pickedImage ? 'image' : 'text',
+      media_type: pickedImage ? (pickedImage.type === 'video' ? 'video' : 'image') : 'text',
       visibility: 'public',
     });
     setBusy(false);
@@ -489,8 +494,8 @@ export default function HomeScreen() {
           multiline
           style={[styles.input, styles.captionInput]}
         />
-        <TouchableOpacity style={styles.secondaryButton} onPress={choosePostImage}><Text style={styles.buttonText}>{pickedImage ? 'फोटो बदलें' : '📷 फोटो चुनें'}</Text></TouchableOpacity>
-        {pickedImage && <View style={styles.selectedImageWrap}><Image source={{ uri: pickedImage.uri }} style={styles.selectedImage} /><TouchableOpacity onPress={() => setPickedImage(null)}><Text style={styles.link}>फोटो हटाएँ</Text></TouchableOpacity></View>}
+        <TouchableOpacity style={styles.secondaryButton} onPress={choosePostImage}><Text style={styles.buttonText}>{pickedImage ? 'मीडिया बदलें' : '📷 फोटो / वीडियो चुनें'}</Text></TouchableOpacity>
+        {pickedImage && <View style={styles.selectedImageWrap}>{pickedImage.type === 'video' ? <MediaVideo uri={pickedImage.uri} style={styles.selectedImage} muted loop /> : <Image source={{ uri: pickedImage.uri }} style={styles.selectedImage} />}<TouchableOpacity onPress={() => setPickedImage(null)}><Text style={styles.link}>मीडिया हटाएँ</Text></TouchableOpacity></View>}
         <TouchableOpacity style={[styles.primaryButton, busy && styles.disabled]} disabled={busy} onPress={publishPost}>
           {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{uploadingImage ? 'फोटो अपलोड हो रही है…' : 'पोस्ट करें'}</Text>}
         </TouchableOpacity>
@@ -513,6 +518,7 @@ export default function HomeScreen() {
               <Text style={styles.postDate}>{new Date(item.created_at).toLocaleString('hi-IN')}</Text>
               {!!item.caption && <Text style={styles.postCaption}>{item.caption}</Text>}
               {item.media_type === 'image' && !!item.media_url && <Image source={{ uri: item.media_url }} style={styles.postImage} resizeMode="cover" />}
+              {item.media_type === 'video' && !!item.media_url && <MediaVideo key={`${item.id}-${item.media_url}`} uri={item.media_url} style={styles.postImage} />}
               <View style={styles.postActions}>
                 <TouchableOpacity onPress={() => toggleLike(item)} style={styles.actionButton}>
                   <Text style={styles.likeText}>{item.liked ? '❤️ पसंद' : '♡ पसंद'} · {item.likes}</Text>
