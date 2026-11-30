@@ -40,6 +40,8 @@ jobs:
         run: npx expo export --platform web
       - name: Export Android bundle
         run: npx expo export --platform android
+      - name: Export iOS bundle
+        run: npx expo export --platform ios
       - name: Check TypeScript
         run: npx tsc --noEmit
       - name: Set up Deno for Edge Functions
