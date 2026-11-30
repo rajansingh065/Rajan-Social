@@ -167,7 +167,7 @@ export default function HomeScreen() {
     const { data, error } = await supabase
       .from('posts')
       .select('id,user_id,caption,media_url,media_type,created_at,profiles(full_name,username,allow_comments_from)')
-      .eq('visibility', 'public')
+      .in('visibility', ['public', 'followers'])
       .order('created_at', { ascending: false })
       .limit(40);
     if (error) {
