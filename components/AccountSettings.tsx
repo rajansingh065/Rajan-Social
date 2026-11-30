@@ -7,7 +7,7 @@ type Settings = {
   notifications_enabled: boolean;
   show_activity_status: boolean;
   allow_comments_from: string;
-  allow_tags: string;
+  allow_tags: boolean;
   allow_messages_from: string;
   read_receipts_enabled: boolean;
   data_saver_enabled: boolean;
@@ -18,7 +18,7 @@ const defaults: Settings = {
   notifications_enabled: true,
   show_activity_status: true,
   allow_comments_from: 'everyone',
-  allow_tags: 'everyone',
+  allow_tags: true,
   allow_messages_from: 'everyone',
   read_receipts_enabled: true,
   data_saver_enabled: false,
@@ -64,7 +64,7 @@ export default function AccountSettings({ userId }: { userId: string }) {
         {savingKey === key ? <ActivityIndicator color="#c4b5fd" /> : (
           <Switch
             value={typeof value === 'boolean' ? value : value === 'everyone'}
-            onValueChange={(enabled) => updateSetting(key, (key === 'allow_comments_from' || key === 'allow_tags' || key === 'allow_messages_from' ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
+            onValueChange={(enabled) => updateSetting(key, ((key === 'allow_comments_from' || key === 'allow_messages_from') ? (enabled ? 'everyone' : 'nobody') : enabled) as Settings[typeof key])}
             trackColor={{ false: '#4b4b5b', true: '#7652b5' }}
             thumbColor={(typeof value === 'boolean' ? value : value === 'everyone') ? '#fff' : '#d1d1d8'}
           />
