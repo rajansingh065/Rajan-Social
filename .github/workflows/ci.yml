@@ -24,3 +24,7 @@ jobs:
         run: npx expo-doctor
       - name: Check TypeScript
         run: npx tsc --noEmit
+      - name: Set up Deno for Edge Functions
+        uses: denoland/setup-deno@v2
+      - name: Check Supabase Edge Functions
+        run: deno check supabase/functions/send-social-push/index.ts
