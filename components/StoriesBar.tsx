@@ -43,6 +43,22 @@ export default function StoriesBar({ userId }: { userId: string }) {
 
   useEffect(() => { loadStories(); }, [loadStories]);
 
+  async function deleteStory(story: Story) {
+    if (story.user_id !== userId) return;
+    Alert.alert('स्टोरी डिलीट करें?', 'यह स्टोरी तुरंत हट जाएगी।', [
+      { text: 'रद्द करें', style: 'cancel' },
+      { text: 'डिलीट करें', style: 'destructive', onPress: async () => {
+        const { error } = await supabase.from('stories').delete().eq('id', story.id).eq('user_id', userId);
+        if (error) { Alert.alert('स्टोरी डिलीट नहीं हुई', error.message); return; }
+        const { error: storageError } = await supabase.storage.from('stories').remove([story.media_url]);
+        setStories((current) => current.filter((item) => item.id !== story.id));
+        setActiveStory(null);
+        if (storageError) Alert.alert('स्टोरी हट गई', 'मीडिया फ़ाइल हटाने में समस्या आई: ' + storageError.message);
+        else Alert.alert('हो गया', 'आपकी स्टोरी डिलीट हो गई।');
+      } },
+    ]);
+  }
+
   async function addStory() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -98,6 +114,11 @@ export default function StoriesBar({ userId }: { userId: string }) {
           {!!activeStory && <Image source={{ uri: activeStory.signed_url }} style={styles.fullImage} resizeMode="contain" />}
           <TouchableOpacity style={styles.close} onPress={() => setActiveStory(null)}><Text style={styles.closeText}>बंद करें ✕</Text></TouchableOpacity>
           {!!activeStory && <Text style={styles.viewerName}>{activeStory.author_name}</Text>}
+          {!!activeStory && activeStory.user_id === userId && (
+            <TouchableOpacity style={styles.deleteStoryButton} onPress={() => deleteStory(activeStory)}>
+              <Text style={styles.closeText}>🗑 स्टोरी डिलीट</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </Modal>
     </View>
@@ -120,4 +141,5 @@ const styles = StyleSheet.create({
   close: { position: 'absolute', top: 48, right: 18, backgroundColor: '#292936', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20 },
   closeText: { color: '#fff', fontWeight: '700' },
   viewerName: { color: '#fff', position: 'absolute', top: 52, left: 18, fontWeight: '700' },
+  deleteStoryButton: { position: 'absolute', bottom: 42, alignSelf: 'center', backgroundColor: '#7f1d1d', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 22 },
 });
