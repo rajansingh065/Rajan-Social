@@ -23,6 +23,7 @@ import PeopleSearch from './components/PeopleSearch';
 import DirectMessages from './components/DirectMessages';
 import AccountSettings from './components/AccountSettings';
 import Notifications from './components/Notifications';
+import { sendSocialPush } from './push';
 
 ExpoNotifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
@@ -222,6 +223,7 @@ export default function HomeScreen() {
     const { error } = await supabase.from('comments').insert({ post_id: postId, user_id: session.user.id, body });
     if (error) Alert.alert('कमेंट नहीं हुआ', error.message);
     else {
+      if (targetPost && targetPost.user_id !== session.user.id) void sendSocialPush(targetPost.user_id, 'comment', postId);
       setCommentDrafts((current) => ({ ...current, [postId]: '' }));
       loadComments(postId);
     }
@@ -383,6 +385,8 @@ export default function HomeScreen() {
     if (result.error) {
       Alert.alert('लाइक अपडेट नहीं हुआ', result.error.message);
       loadPosts();
+    } else if (nextLiked && post.user_id !== session.user.id) {
+      void sendSocialPush(post.user_id, 'like', post.id);
     }
   }
 
