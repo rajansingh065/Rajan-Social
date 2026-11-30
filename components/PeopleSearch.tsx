@@ -112,9 +112,11 @@ export default function PeopleSearch({ userId }: { userId: string }) {
     Alert.alert('रिपोर्ट का कारण चुनें', 'इस अकाउंट की रिपोर्ट क्यों करनी है?', [
       { text: 'स्पैम', onPress: () => void submitReport(person, 'spam') },
       { text: 'परेशान करना या बुलिंग', onPress: () => void submitReport(person, 'bullying_or_harassment') },
-      { text: 'अनुचित सामग्री', onPress: () => void submitReport(person, 'inappropriate_content') },
-      { text: 'नकली अकाउंट', onPress: () => void submitReport(person, 'fake_account') },
-      { text: 'रद्द करें', style: 'cancel' },
+      { text: 'और कारण', onPress: () => Alert.alert('दूसरा कारण चुनें', 'रिपोर्ट का कारण चुनें।', [
+        { text: 'अनुचित सामग्री', onPress: () => void submitReport(person, 'inappropriate_content') },
+        { text: 'नकली अकाउंट', onPress: () => void submitReport(person, 'fake_account') },
+        { text: 'रद्द करें', style: 'cancel' },
+      ]) },
     ]);
   }
 
