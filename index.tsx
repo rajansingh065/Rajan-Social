@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -13,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
+import * as ImagePicker from 'expo-image-picker';
 import { supabase } from './supabase';
 
 type Post = {
@@ -24,6 +26,7 @@ type Post = {
   created_at: string;
   likes: number;
   liked: boolean;
+  author_name?: string | null;
 };
 
 type Comment = { id: string; user_id: string; body: string; created_at: string };
@@ -36,6 +39,8 @@ export default function HomeScreen() {
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [caption, setCaption] = useState('');
+  const [pickedImage, setPickedImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [profileName, setProfileName] = useState('');
@@ -150,7 +155,7 @@ export default function HomeScreen() {
     setLoadingPosts(true);
     const { data, error } = await supabase
       .from('posts')
-      .select('id,user_id,caption,media_url,media_type,created_at')
+      .select('id,user_id,caption,media_url,media_type,created_at,profiles(full_name,username)')
       .eq('visibility', 'public')
       .order('created_at', { ascending: false })
       .limit(40);
@@ -169,10 +174,17 @@ export default function HomeScreen() {
         .in('post_id', ids);
       if (!likesError) likeRows = likes ?? [];
     }
+    const signedUrls: Record<string, string> = {};
+    await Promise.all(postRows.filter((post) => post.media_url && post.media_type === 'image').map(async (post) => {
+      const { data: signed } = await supabase.storage.from('post-media').createSignedUrl(post.media_url as string, 3600);
+      if (signed?.signedUrl) signedUrls[post.id] = signed.signedUrl;
+    }));
     setPosts(postRows.map((post) => {
       const forPost = likeRows.filter((like) => like.post_id === post.id);
       return {
         ...post,
+        media_url: signedUrls[post.id] ?? post.media_url,
+        author_name: (post as any).profiles?.full_name ?? (post as any).profiles?.username ?? 'Rajan Social सदस्य',
         likes: forPost.length,
         liked: forPost.some((like) => like.user_id === session?.user.id),
       };
@@ -180,24 +192,53 @@ export default function HomeScreen() {
     setLoadingPosts(false);
   }
 
+  async function choosePostImage() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('अनुमति जरूरी है', 'फोटो चुनने के लिए फोटो लाइब्रेरी की अनुमति दें।');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.82 });
+    if (!result.canceled && result.assets[0]) setPickedImage(result.assets[0]);
+  }
+
   async function publishPost() {
     const text = caption.trim();
-    if (!text) {
-      Alert.alert('पोस्ट खाली है', 'पहले कुछ लिखें।');
+    if (!text && !pickedImage) {
+      Alert.alert('पोस्ट खाली है', 'कुछ लिखें या एक फोटो चुनें।');
       return;
     }
     if (!session?.user) return;
     setBusy(true);
+    let mediaPath: string | null = null;
+    if (pickedImage) {
+      setUploadingImage(true);
+      const response = await fetch(pickedImage.uri);
+      const blob = await response.blob();
+      const ext = (pickedImage.mimeType?.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      mediaPath = `${session.user.id}/${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage.from('post-media').upload(mediaPath, blob, { contentType: pickedImage.mimeType ?? 'image/jpeg', upsert: false });
+      setUploadingImage(false);
+      if (uploadError) {
+        setBusy(false);
+        Alert.alert('फोटो अपलोड नहीं हुई', uploadError.message);
+        return;
+      }
+    }
     const { error } = await supabase.from('posts').insert({
       user_id: session.user.id,
       caption: text,
-      media_type: 'text',
+      media_url: mediaPath,
+      media_type: pickedImage ? 'image' : 'text',
       visibility: 'public',
     });
     setBusy(false);
-    if (error) Alert.alert('पोस्ट नहीं हुई', error.message);
-    else {
+    if (error) {
+      if (mediaPath) await supabase.storage.from('post-media').remove([mediaPath]);
+      Alert.alert('पोस्ट नहीं हुई', error.message);
+    } else {
       setCaption('');
+      setPickedImage(null);
       loadPosts();
     }
   }
@@ -307,8 +348,10 @@ export default function HomeScreen() {
           multiline
           style={[styles.input, styles.captionInput]}
         />
+        <TouchableOpacity style={styles.secondaryButton} onPress={choosePostImage}><Text style={styles.buttonText}>{pickedImage ? 'फोटो बदलें' : '📷 फोटो चुनें'}</Text></TouchableOpacity>
+        {pickedImage && <View style={styles.selectedImageWrap}><Image source={{ uri: pickedImage.uri }} style={styles.selectedImage} /><TouchableOpacity onPress={() => setPickedImage(null)}><Text style={styles.link}>फोटो हटाएँ</Text></TouchableOpacity></View>}
         <TouchableOpacity style={[styles.primaryButton, busy && styles.disabled]} disabled={busy} onPress={publishPost}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>पोस्ट करें</Text>}
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{uploadingImage ? 'फोटो अपलोड हो रही है…' : 'पोस्ट करें'}</Text>}
         </TouchableOpacity>
       </View>
       <View style={styles.feedHeader}>
@@ -325,9 +368,10 @@ export default function HomeScreen() {
           ListEmptyComponent={<Text style={styles.muted}>अभी कोई सार्वजनिक पोस्ट नहीं है। पहली पोस्ट आप करें!</Text>}
           renderItem={({ item }) => (
             <View style={styles.postCard}>
-              <Text style={styles.postAuthor}>{profileName || 'Rajan Social सदस्य'}</Text>
+              <Text style={styles.postAuthor}>{item.author_name || 'Rajan Social सदस्य'}</Text>
               <Text style={styles.postDate}>{new Date(item.created_at).toLocaleString('hi-IN')}</Text>
-              <Text style={styles.postCaption}>{item.caption}</Text>
+              {!!item.caption && <Text style={styles.postCaption}>{item.caption}</Text>}
+              {item.media_type === 'image' && !!item.media_url && <Image source={{ uri: item.media_url }} style={styles.postImage} resizeMode="cover" />}
               <View style={styles.postActions}>
                 <TouchableOpacity onPress={() => toggleLike(item)} style={styles.actionButton}>
                   <Text style={styles.likeText}>{item.liked ? '❤️ पसंद' : '♡ पसंद'} · {item.likes}</Text>
@@ -377,6 +421,9 @@ const styles = StyleSheet.create({
   secondaryButton: { backgroundColor: '#45405f', borderRadius: 10, padding: 12, alignItems: 'center', marginTop: 10, minHeight: 44, justifyContent: 'center' },
   composer: { margin: 16, marginTop: 12, padding: 15, backgroundColor: '#20202c', borderRadius: 15 },
   captionInput: { minHeight: 75, textAlignVertical: 'top' },
+  selectedImageWrap: { marginTop: 10 },
+  selectedImage: { width: '100%', height: 190, borderRadius: 10 },
+  postImage: { width: '100%', height: 260, borderRadius: 10, marginTop: 12, backgroundColor: '#151520' },
   feedHeader: { paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   feed: { padding: 16, paddingBottom: 30, gap: 12 },
   postCard: { backgroundColor: '#20202c', borderRadius: 14, padding: 16 },
