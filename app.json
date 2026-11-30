@@ -7,9 +7,20 @@
     "scheme": "rajansocial",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router"
+    ],
     "experiments": {
       "typedRoutes": true
+    },
+    "android": {
+      "package": "com.rajansingh.rajansocial"
+    },
+    "ios": {
+      "bundleIdentifier": "com.rajansingh.rajansocial"
+    },
+    "web": {
+      "bundler": "metro"
     }
   }
 }
