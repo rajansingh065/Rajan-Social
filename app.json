@@ -8,7 +8,15 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Rajan Social को पोस्ट के लिए आपकी फोटो लाइब्रेरी तक पहुँच चाहिए।",
+          "cameraPermission": "Rajan Social को फोटो लेने के लिए कैमरा चाहिए।",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
