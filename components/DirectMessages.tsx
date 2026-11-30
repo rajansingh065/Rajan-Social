@@ -19,6 +19,12 @@ export default function DirectMessages({ userId }: { userId: string }) {
 
   useEffect(() => { void loadInbox(); }, [userId]);
 
+  useEffect(() => {
+    if (!conversationId) return;
+    const timer = setInterval(() => { void loadMessages(conversationId, true); }, 5000);
+    return () => clearInterval(timer);
+  }, [conversationId]);
+
   async function loadInbox() {
     const { data: memberships, error } = await supabase.from('conversation_members')
       .select('conversation_id').eq('user_id', userId);
@@ -125,12 +131,12 @@ export default function DirectMessages({ userId }: { userId: string }) {
     setLoading(false);
   }
 
-  async function loadMessages(id = conversationId) {
+  async function loadMessages(id = conversationId, silent = false) {
     if (!id) return;
     const { data, error } = await supabase.from('messages')
       .select('id,sender_id,body,created_at')
       .eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
-    if (error) Alert.alert('मैसेज लोड नहीं हुए', error.message);
+    if (error) { if (!silent) Alert.alert('मैसेज लोड नहीं हुए', error.message); }
     else setMessages((data ?? []) as Message[]);
   }
 
@@ -207,7 +213,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
                   {sending ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>भेजें</Text>}
                 </TouchableOpacity>
               </View>
-              <TouchableOpacity onPress={() => loadMessages()}><Text style={styles.link}>मैसेज रीफ्रेश करें</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => loadMessages()}><Text style={styles.link}>मैसेज अपने-आप हर 5 सेकंड में अपडेट होंगे</Text></TouchableOpacity>
             </>
           )}
         </View>
