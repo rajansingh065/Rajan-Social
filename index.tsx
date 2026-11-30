@@ -50,6 +50,8 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [profileName, setProfileName] = useState('');
+  const [profileUsername, setProfileUsername] = useState('');
+  const [profileBio, setProfileBio] = useState('');
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileAvatarPath, setProfileAvatarPath] = useState<string | null>(null);
   const [pickedAvatar, setPickedAvatar] = useState<ImagePicker.ImagePickerAsset | null>(null);
@@ -88,10 +90,12 @@ export default function HomeScreen() {
 
   async function loadProfile() {
     if (!session?.user) return;
-    const { data, error } = await supabase.from('profiles').select('full_name,username,avatar_url').eq('id', session.user.id).maybeSingle();
+    const { data, error } = await supabase.from('profiles').select('full_name,username,bio,avatar_url').eq('id', session.user.id).maybeSingle();
     if (error) { Alert.alert('प्रोफाइल लोड नहीं हुई', error.message); return; }
     if (data) {
       setProfileName(data.full_name ?? data.username ?? '');
+      setProfileUsername(data.username ?? '');
+      setProfileBio(data.bio ?? '');
       setProfileAvatarPath(data.avatar_url ?? null);
       if (data.avatar_url) {
         const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(data.avatar_url, 3600);
@@ -116,7 +120,11 @@ export default function HomeScreen() {
   async function saveProfile() {
     if (!session?.user) return;
     const name = profileName.trim();
+    const username = profileUsername.trim().toLowerCase().replace(/^@/, '');
+    const bio = profileBio.trim();
     if (!name) { Alert.alert('नाम लिखें', 'प्रोफाइल नाम खाली नहीं हो सकता।'); return; }
+    if (username && !/^[a-z0-9._]{3,30}$/.test(username)) { Alert.alert('यूज़रनेम जाँचें', 'यूज़रनेम 3–30 अक्षरों का हो; अंग्रेज़ी के छोटे अक्षर, अंक, डॉट और अंडरस्कोर इस्तेमाल करें।'); return; }
+    if (bio.length > 160) { Alert.alert('बायो बहुत लंबा है', 'बायो अधिकतम 160 अक्षरों का रखें।'); return; }
     setProfileBusy(true);
     let avatarPath = profileAvatarPath;
     if (pickedAvatar) {
@@ -133,7 +141,7 @@ export default function HomeScreen() {
         return;
       }
     }
-    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
+    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name, username: username || null, bio: bio || null, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
     setProfileBusy(false);
     if (error) Alert.alert('प्रोफाइल सेव नहीं हुई', error.message);
     else {
@@ -388,6 +396,8 @@ export default function HomeScreen() {
         {(pickedAvatar || profileAvatarUrl) ? <Image source={{ uri: pickedAvatar?.uri ?? profileAvatarUrl ?? undefined }} style={styles.profileAvatar} /> : <View style={styles.profileAvatarPlaceholder}><Text style={styles.profileAvatarInitial}>{(profileName || 'R').slice(0, 1).toUpperCase()}</Text></View>}
         <TouchableOpacity style={styles.secondaryButton} onPress={chooseProfileAvatar}><Text style={styles.buttonText}>{pickedAvatar ? 'फोटो बदलें' : '📷 प्रोफाइल फोटो चुनें'}</Text></TouchableOpacity>
         <TextInput value={profileName} onChangeText={setProfileName} placeholder="आपका नाम" placeholderTextColor="#888" style={styles.input} maxLength={60} />
+        <TextInput value={profileUsername} onChangeText={setProfileUsername} placeholder="यूज़रनेम (जैसे rajan.singh)" placeholderTextColor="#888" autoCapitalize="none" style={styles.input} maxLength={30} />
+        <TextInput value={profileBio} onChangeText={setProfileBio} placeholder="अपने बारे में लिखें (160 अक्षर तक)" placeholderTextColor="#888" multiline style={[styles.input, styles.captionInput]} maxLength={160} />
         <TouchableOpacity style={[styles.secondaryButton, profileBusy && styles.disabled]} disabled={profileBusy} onPress={saveProfile}>
           {profileBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>प्रोफाइल सेव करें</Text>}
         </TouchableOpacity>
