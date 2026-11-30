@@ -303,6 +303,24 @@ export default function HomeScreen() {
     }
   }
 
+  async function deletePost(post: Post) {
+    if (!session?.user || post.user_id !== session.user.id) return;
+    Alert.alert('पोस्ट डिलीट करें?', 'यह पोस्ट आपके अकाउंट से हट जाएगी।', [
+      { text: 'रद्द करें', style: 'cancel' },
+      { text: 'डिलीट करें', style: 'destructive', onPress: async () => {
+        const { error } = await supabase.from('posts').delete().eq('id', post.id).eq('user_id', session.user.id);
+        if (error) { Alert.alert('पोस्ट डिलीट नहीं हुई', error.message); return; }
+        if (post.media_url && post.media_type !== 'text') {
+          const { error: storageError } = await supabase.storage.from('post-media').remove([post.media_url]);
+          if (storageError) Alert.alert('पोस्ट हट गई', 'मीडिया फ़ाइल हटाने में समस्या आई: ' + storageError.message);
+        }
+        setPosts((current) => current.filter((item) => item.id !== post.id));
+        setCommentsByPost((current) => { const next = { ...current }; delete next[post.id]; return next; });
+        Alert.alert('हो गया', 'आपकी पोस्ट डिलीट हो गई।');
+      } },
+    ]);
+  }
+
   async function toggleLike(post: Post) {
     if (!session?.user) return;
     const nextLiked = !post.liked;
@@ -448,6 +466,11 @@ export default function HomeScreen() {
                 {(item.user_id === session.user.id || item.allow_comments_from !== 'nobody') && (
                   <TouchableOpacity onPress={() => { const opening = expandedComments === item.id ? null : item.id; setExpandedComments(opening); if (opening) loadComments(item.id); }} style={styles.actionButton}>
                     <Text style={styles.likeText}>💬 कमेंट</Text>
+                  </TouchableOpacity>
+                )}
+                {item.user_id === session.user.id && (
+                  <TouchableOpacity onPress={() => deletePost(item)} style={styles.actionButton}>
+                    <Text style={[styles.likeText, { color: '#fca5a5' }]}>🗑 पोस्ट डिलीट</Text>
                   </TouchableOpacity>
                 )}
               </View>
