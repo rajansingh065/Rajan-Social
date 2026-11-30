@@ -97,6 +97,49 @@ export default function PeopleSearch({ userId }: { userId: string }) {
     setFollowing((current) => [...current, person.id]);
   }
 
+  async function submitReport(person: Person, reason: string) {
+    const { error } = await supabase.from('reports').insert({
+      reporter_id: userId,
+      target_type: 'user',
+      target_id: person.id,
+      reason,
+    });
+    if (error) Alert.alert('रिपोर्ट नहीं भेजी गई', error.message);
+    else Alert.alert('रिपोर्ट भेज दी गई', 'हमारी टीम इसकी समीक्षा करेगी।');
+  }
+
+  function reportPerson(person: Person) {
+    Alert.alert('रिपोर्ट का कारण चुनें', 'इस अकाउंट की रिपोर्ट क्यों करनी है?', [
+      { text: 'स्पैम', onPress: () => void submitReport(person, 'spam') },
+      { text: 'परेशान करना या बुलिंग', onPress: () => void submitReport(person, 'bullying_or_harassment') },
+      { text: 'अनुचित सामग्री', onPress: () => void submitReport(person, 'inappropriate_content') },
+      { text: 'नकली अकाउंट', onPress: () => void submitReport(person, 'fake_account') },
+      { text: 'रद्द करें', style: 'cancel' },
+    ]);
+  }
+
+  async function confirmBlock(person: Person) {
+    setBusyId(person.id);
+    const { error } = await supabase.from('blocks').insert({ blocker_id: userId, blocked_id: person.id });
+    setBusyId(null);
+    if (error && !error.message.toLowerCase().includes('duplicate')) {
+      Alert.alert('ब्लॉक नहीं हुआ', error.message);
+      return;
+    }
+    await supabase.from('follow_requests').delete().or(`and(requester_id.eq.${userId},target_id.eq.${person.id}),and(requester_id.eq.${person.id},target_id.eq.${userId})`);
+    setPeople((current) => current.filter((item) => item.id !== person.id));
+    setFollowing((current) => current.filter((id) => id !== person.id));
+    setOutgoingRequests((current) => current.filter((id) => id !== person.id));
+    Alert.alert('अकाउंट ब्लॉक हो गया', 'इस अकाउंट की पोस्ट आपके फीड में नहीं दिखेंगी।');
+  }
+
+  function blockPerson(person: Person) {
+    Alert.alert('अकाउंट ब्लॉक करें?', 'ब्लॉक करने पर इस अकाउंट की पोस्ट आपके फीड में नहीं दिखेंगी।', [
+      { text: 'रद्द करें', style: 'cancel' },
+      { text: 'ब्लॉक करें', style: 'destructive', onPress: () => void confirmBlock(person) },
+    ]);
+  }
+
   async function respondToRequest(request: IncomingRequest, accept: boolean) {
     setBusyId(request.id);
     if (accept) {
@@ -154,9 +197,15 @@ export default function PeopleSearch({ userId }: { userId: string }) {
               {!!person.username && <Text style={styles.handle}>@{person.username}</Text>}
               {person.is_private && <Text style={styles.handle}>निजी प्रोफाइल</Text>}
             </View>
-            <TouchableOpacity style={styles.followButton} onPress={() => toggleFollow(person)} disabled={busyId === person.id || pending}>
-              {busyId === person.id ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{isFollowing ? 'फॉलो कर रहे हैं' : pending ? 'रिक्वेस्ट भेजी' : person.is_private ? 'रिक्वेस्ट भेजें' : 'फॉलो करें'}</Text>}
-            </TouchableOpacity>
+            <View style={styles.personActions}>
+              <TouchableOpacity style={styles.followButton} onPress={() => toggleFollow(person)} disabled={busyId === person.id || pending}>
+                {busyId === person.id ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{isFollowing ? 'फॉलो कर रहे हैं' : pending ? 'रिक्वेस्ट भेजी' : person.is_private ? 'रिक्वेस्ट भेजें' : 'फॉलो करें'}</Text>}
+              </TouchableOpacity>
+              <View style={styles.safetyRow}>
+                <TouchableOpacity onPress={() => reportPerson(person)}><Text style={styles.safetyLink}>रिपोर्ट</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => blockPerson(person)}><Text style={styles.safetyLink}>ब्लॉक</Text></TouchableOpacity>
+              </View>
+            </View>
           </View>
         );
       })}
@@ -178,7 +227,10 @@ const styles = StyleSheet.create({
   personInfo: { flex: 1, paddingRight: 8 },
   personName: { color: '#fff', fontWeight: '700', fontSize: 14 },
   handle: { color: '#aaa', fontSize: 11, marginTop: 2 },
+  personActions: { alignItems: 'flex-end', gap: 5 },
   followButton: { backgroundColor: '#45405f', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 10, minWidth: 110, alignItems: 'center' },
+  safetyRow: { flexDirection: 'row', gap: 12 },
+  safetyLink: { color: '#c4b5fd', fontSize: 10, fontWeight: '600' },
   responseRow: { flexDirection: 'row', gap: 6 },
   acceptButton: { backgroundColor: '#28634b', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 8 },
   rejectButton: { backgroundColor: '#654044', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 8 },
