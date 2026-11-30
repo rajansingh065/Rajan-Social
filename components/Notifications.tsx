@@ -56,8 +56,11 @@ export default function Notifications({ userId }: { userId: string }) {
 
   useEffect(() => {
     void loadNotifications();
-    const timer = setInterval(() => { void loadNotifications(true); }, 15000);
-    return () => clearInterval(timer);
+    const channel = supabase.channel(`notifications:${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => { void loadNotifications(true); })
+      .subscribe();
+    const timer = setInterval(() => { void loadNotifications(true); }, 30000);
+    return () => { clearInterval(timer); void supabase.removeChannel(channel); };
   }, [loadNotifications]);
 
   async function markRead(id: string) {
@@ -89,7 +92,7 @@ export default function Notifications({ userId }: { userId: string }) {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.heading}>नोटिफिकेशन {unread > 0 ? `· ${unread} नए` : ''}</Text>
-          <Text style={styles.hint}>नए नोटिफिकेशन लगभग हर 15 सेकंड में अपडेट होंगे।</Text>
+          <Text style={styles.hint}>नए नोटिफिकेशन रीयलटाइम में आएँगे; कनेक्शन टूटने पर बैकअप रीफ्रेश भी होगा।</Text>
         </View>
         <TouchableOpacity onPress={() => void loadNotifications()}><Text style={styles.link}>रीफ्रेश</Text></TouchableOpacity>
       </View>
