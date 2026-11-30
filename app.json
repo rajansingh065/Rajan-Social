@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "rajansocial",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "plugins": [
       "expo-router",
       [
@@ -28,7 +27,8 @@
       "bundleIdentifier": "com.rajansingh.rajansocial"
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "static"
     }
   }
 }
