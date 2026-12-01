@@ -102,11 +102,6 @@ export default function EmergencyCenter({ userId }: { userId: string }) {
       const body = `EMERGENCY ALERT - मुझे मदद चाहिए। कृपया तुरंत संपर्क करें।\n${locationText}\nयह SMS Rajan Social से तैयार किया गया है।`;
       const recipients = contacts.map((item) => item.phone).join(Platform.OS === 'android' ? ';' : ',');
       const url = `sms:${recipients}?body=${encodeURIComponent(body)}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        Alert.alert('SMS ऐप उपलब्ध नहीं', 'इस फोन में SMS भेजने वाला ऐप सेट नहीं है। जरूरत हो तो 112 पर कॉल करें।');
-        return;
-      }
       await Linking.openURL(url);
     } catch {
       Alert.alert('SMS तैयार नहीं हुआ', 'कृपया SMS ऐप खोलकर परिवार को कॉल करें या 112 डायल करें।');
