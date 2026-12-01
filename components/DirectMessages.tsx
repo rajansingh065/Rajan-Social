@@ -41,19 +41,32 @@ export default function DirectMessages({ userId }: { userId: string }) {
       .select('conversation_id,user_id').in('conversation_id', ids).neq('user_id', userId);
     if (membersError) { Alert.alert('चैट सूची नहीं मिली', membersError.message); return; }
     const otherIds = [...new Set((otherMembers ?? []).map((row) => row.user_id))];
-    const [{ data: profiles, error: profilesError }, { data: conversations, error: conversationsError }, { data: latestMessages, error: messagesError }] = await Promise.all([
+    const [{ data: profiles, error: profilesError }, { data: conversations, error: conversationsError }] = await Promise.all([
       supabase.from('profiles').select('id,full_name,username,allow_messages_from').in('id', otherIds),
       supabase.from('conversations').select('id,created_at').in('id', ids),
-      supabase.from('messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(100),
     ]);
-    if (profilesError || conversationsError || messagesError) {
-      Alert.alert('इनबॉक्स लोड नहीं हुआ', profilesError?.message ?? conversationsError?.message ?? messagesError?.message ?? 'फिर कोशिश करें।');
+    if (profilesError || conversationsError) {
+      Alert.alert('इनबॉक्स लोड नहीं हुआ', profilesError?.message ?? conversationsError?.message ?? 'फिर कोशिश करें।');
+      return;
+    }
+    // Fetch the latest message separately for each conversation. A single global
+    // limit(100) can omit older conversations when the account has many chats.
+    const latestResults = await Promise.all(ids.map(async (id) => {
+      const { data, error } = await supabase.from('messages')
+        .select('body,created_at').eq('conversation_id', id)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      return { id, data, error };
+    }));
+    const failedLatest = latestResults.find((result) => result.error);
+    if (failedLatest) {
+      Alert.alert('इनबॉक्स लोड नहीं हुआ', failedLatest.error?.message ?? 'मैसेज सूची नहीं मिली।');
       return;
     }
     const profileMap = new Map((profiles ?? []).map((p) => [p.id, p as Person]));
     const conversationMap = new Map((conversations ?? []).map((c) => [c.id, c]));
-    const latestByConversation = new Map<string, { body: string; created_at: string }>();
-    for (const msg of latestMessages ?? []) if (!latestByConversation.has(msg.conversation_id)) latestByConversation.set(msg.conversation_id, msg);
+    const latestByConversation = new Map(latestResults
+      .filter((result) => result.data)
+      .map((result) => [result.id, result.data!]));
     const items: InboxItem[] = (otherMembers ?? []).flatMap((member) => {
       const person = profileMap.get(member.user_id);
       if (!person) return [];
