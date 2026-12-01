@@ -23,6 +23,7 @@ import PeopleSearch from './components/PeopleSearch';
 import DirectMessages from './components/DirectMessages';
 import AdminModeration from './components/AdminModeration';
 import AccountSettings from './components/AccountSettings';
+import PrimePlans from './components/PrimePlans';
 import Notifications from './components/Notifications';
 import MediaVideo from './components/MediaVideo';
 import { sendSocialPush } from './push';
@@ -528,6 +529,7 @@ export default function HomeScreen() {
           {profileBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>प्रोफाइल सेव करें</Text>}
         </TouchableOpacity>
       </View>
+      <PrimePlans />
       <StoriesBar userId={session.user.id} />
       <PeopleSearch userId={session.user.id} />
       <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} onDataSaverPreferenceChange={setDataSaverEnabled} />
