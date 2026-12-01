@@ -166,3 +166,27 @@ Goal: give women and any user who wants stronger privacy a clear, opt-in safety 
 - Add privacy-mode state and audit-safe preference changes; never trust client-supplied role, age or guardian claims.
 - Document limits: privacy mode cannot prevent screenshots using another device, copied content, or information already seen by an approved follower.
 - No feature is marked complete until migrations, RLS tests, automated tests and real-device checks pass.
+
+
+## RS Live Safety Location Sharing
+Goal: an opt-in, one-tap live-location feature for any user — women, men, children, older adults and people travelling alone. It is a safety tool, not a covert tracking system. Planned only; not implemented until the app, permissions, backend controls and device tests are complete.
+
+### User experience
+- A clearly labelled **Share Live Location** action, available from the safety center and selected chats.
+- Before starting, the user chooses one or more trusted recipients and a sharing duration: 15 minutes, 1 hour, 8 hours, or until manually stopped (with a clear maximum session limit and renewal).
+- After confirmation, show a persistent in-app sharing indicator, recipient list, remaining time and a one-tap **Stop sharing** control.
+- Recipients see the live map only while the session is active, with the last update timestamp and accuracy/availability status.
+- Show a clear notice when location is stale, permission is denied, GPS is unavailable, battery saver restricts updates or connectivity is lost. Never present an old location as live.
+- Optional arrival check-in and missed-check-in reminder; alerts must explain what is shared and with whom.
+- Sharing ends automatically at expiry, on user stop, or when the session is revoked. Notify the sender when it ends and show active sessions in a location-sharing dashboard.
+- Location sharing is off by default. No public map, public profile location, or discovery of a user's live position.
+
+### Strong privacy and child safety
+- Require explicit OS location permission and a clear in-app confirmation for every new sharing session; no hidden background tracking or automatic sharing with contacts.
+- Only the sender-selected recipients can access a session. Do not allow forwarding, search indexing or access by unrelated users.
+- For minors, apply age-appropriate defaults: trusted, transparently linked guardian/family contacts only where legally permitted and appropriately verified; never allow public sharing or unknown adults to request a child's live location.
+- Make guardian-linked sharing visible to the minor; do not provide covert location surveillance. Provide clear controls and emergency-help access.
+- Minimize location precision and retention to what the safety feature needs. Expire session data automatically; define retention and deletion rules before launch.
+- Use authenticated, short-lived access to location updates; enforce recipient authorization server-side with RLS/secure functions, rate limits and audit events. Do not rely on client-side hiding.
+- Explain that GPS can be inaccurate and that the feature cannot guarantee rescue, connectivity or safety. Do not claim continuous updates when the OS suspends the app or the network is unavailable.
+- Test Android background permissions, battery optimization, permission revocation, app force-stop/restart, stale location, recipient removal, session expiry, account block/report and cross-account access before release.
