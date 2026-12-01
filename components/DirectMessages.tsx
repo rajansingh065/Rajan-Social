@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { supabase } from '../supabase';
 import { sendSocialPush } from '../push';
+import * as ScreenCapture from 'expo-screen-capture';
 
 type Person = { id: string; full_name: string | null; username: string | null; allow_messages_from?: string };
 type Message = { id: string; sender_id: string; body: string; created_at: string; read_at: string | null };
@@ -32,6 +33,43 @@ export default function DirectMessages({ userId }: { userId: string }) {
     const timer = setInterval(() => { void loadMessages(conversationId, true); }, 5000);
     return () => clearInterval(timer);
   }, [conversationId, readReceiptsEnabled]);
+
+  useEffect(() => {
+    if (!conversationId || !activePerson) return;
+    let mounted = true;
+    let subscription: { remove: () => void } | null = null;
+    const enableScreenshotAlerts = async () => {
+      try {
+        const permission = await ScreenCapture.requestPermissionsAsync();
+        if (!mounted) return;
+        if (!permission.granted) {
+          Alert.alert('स्क्रीनशॉट अलर्ट बंद', 'इस डिवाइस पर स्क्रीनशॉट पहचानने की अनुमति नहीं मिली।');
+          return;
+        }
+        subscription = ScreenCapture.addScreenshotListener(async () => {
+          const { data, error } = await supabase.from('messages').insert({
+            conversation_id: conversationId,
+            sender_id: userId,
+            body: '📸 इस चैट का स्क्रीनशॉट लिया गया।',
+          }).select('id').single();
+          if (error || !data) {
+            Alert.alert('स्क्रीनशॉट अलर्ट नहीं गया', error?.message ?? 'कृपया फिर कोशिश करें।');
+            return;
+          }
+          void sendSocialPush(activePerson.id, 'message', data.id);
+          void loadMessages(conversationId, true);
+          void loadInbox();
+        });
+      } catch (error: any) {
+        if (mounted) Alert.alert('स्क्रीनशॉट पहचान उपलब्ध नहीं', error?.message ?? 'इस डिवाइस पर यह सुविधा उपलब्ध नहीं है।');
+      }
+    };
+    void enableScreenshotAlerts();
+    return () => {
+      mounted = false;
+      subscription?.remove();
+    };
+  }, [conversationId, activePerson?.id, userId]);
 
   async function loadInbox() {
     const { data: memberships, error } = await supabase.from('conversation_members')
