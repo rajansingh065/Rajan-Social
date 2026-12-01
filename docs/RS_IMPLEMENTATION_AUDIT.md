@@ -86,3 +86,12 @@ No item is marked complete merely because it appears in a roadmap, screen or dat
 - Current inspected `posts` table constraints include media-type and visibility checks, primary key, and user foreign key; no per-account post-count constraint was found in those constraints.
 - Pagination implementation commit: `c3668ad22aade79b2b252cc96bb579934e1147de`.
 - Source was committed and fetched through GitHub. Combined commit status returned no status entries at check time; build/typecheck and Android testing are still pending.
+
+## AI-first support assistant — added to roadmap (2026-12-01)
+
+- Roadmap commit: `f19ec31b7559765c48444b888361c00f76cd9a95`.
+- The planned first response is an openly labelled AI assistant that asks concise questions, offers verified troubleshooting guidance in the user's language, and can create/update a ticket only after server confirmation.
+- Users must retain a human-support escalation path; the assistant must not trap users in automation or claim that it has fixed a production issue without verified evidence.
+- It must not ask for passwords, OTPs, recovery codes, payment PINs or secret tokens; diagnostics and attachments require user review/consent.
+- This is a roadmap/documentation addition only. No AI model, support-chat UI, ticket integration, knowledge base or backend workflow has been implemented or tested by this change.
+- Implementation remains blocked on the support-ticket schema/RLS and trusted staff-role review. Test prompt injection, secret leakage, cross-user isolation, false fix claims, human handoff and real-device behavior before release.
