@@ -214,7 +214,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     if (!id) return;
     const { data, error } = await supabase.from('messages')
       .select('id,sender_id,body,created_at,read_at')
-      .eq('conversation_id', id).order('created_at', { ascending: false }).limit(100);
+      .eq('conversation_id', id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
     if (error) { if (!silent) Alert.alert('मैसेज लोड नहीं हुए', error.message); }
     else {
       const rows = ((data ?? []) as Message[]).reverse();
@@ -222,25 +222,35 @@ export default function DirectMessages({ userId }: { userId: string }) {
       const unreadIds = readReceiptsEnabled
         ? rows.filter((message) => message.sender_id !== userId && !message.read_at).map((message) => message.id)
         : [];
+      let displayRows = rows;
       if (unreadIds.length) {
         const readAt = new Date().toISOString();
         const { error: readError } = await supabase.from('messages').update({ read_at: readAt })
           .in('id', unreadIds).eq('read_at', null);
         if (readError && !silent) Alert.alert('रीड रिसीट अपडेट नहीं हुआ', readError.message);
-        setMessages(rows.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message));
-      } else setMessages(rows);
+        displayRows = rows.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message);
+      }
+      // Polling refreshes the latest page without discarding older pages the
+      // user has already loaded into this conversation.
+      setMessages((current) => {
+        const byId = new Map(current.map((message) => [message.id, message]));
+        displayRows.forEach((message) => byId.set(message.id, message));
+        return [...byId.values()].sort((a, b) =>
+          a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+      });
     }
   }
 
   async function loadOlderMessages() {
     if (!conversationId || !messages.length || !hasOlderMessages || loadingOlder) return;
     setLoadingOlder(true);
-    const oldest = messages[0].created_at;
+    const oldest = messages[0];
     const { data, error } = await supabase.from('messages')
       .select('id,sender_id,body,created_at,read_at')
       .eq('conversation_id', conversationId)
-      .lt('created_at', oldest)
+      .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(100);
     setLoadingOlder(false);
     if (error) { Alert.alert('पुरानी चैट लोड नहीं हुई', error.message); return; }
