@@ -14,7 +14,7 @@ export default function PrimePlans() {
         <View style={styles.crown}><Text style={styles.crownText}>✦</Text></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.heading}>Rajan Social Prime</Text>
-          <Text style={styles.subheading}>खास सुविधाएँ · 30 दिन</Text>
+          <Text style={styles.subheading}>खास सुविधाएँ · अकाउंट-व्यापी प्लान</Text>
         </View>
         <Text style={styles.badge}>PRIME</Text>
       </View>
@@ -23,15 +23,15 @@ export default function PrimePlans() {
         <View style={styles.planTop}>
           <View style={{ flex: 1 }}>
             <Text style={styles.planName}>Prime Chat</Text>
-            <Text style={styles.description}>30 दिन तक अनलिमिटेड मैसेज</Text>
+            <Text style={styles.description}>3 महीने तक अनलिमिटेड मैसेज</Text>
           </View>
           <View style={styles.priceWrap}>
             <Text style={styles.price}>₹49</Text>
-            <Text style={styles.duration}>/ 30 दिन</Text>
+            <Text style={styles.duration}>/ 3 महीने</Text>
           </View>
         </View>
         <Text style={styles.bullet}>✓ मैसेज की दैनिक सीमा नहीं</Text>
-        <Text style={styles.bullet}>✓ खरीद की पुष्टि से लगातार 30 दिन</Text>
+        <Text style={styles.bullet}>✓ पूरे अकाउंट पर लागू</Text>
         <TouchableOpacity style={styles.primaryButton} onPress={() => showPaymentPending('₹49 Prime Chat')}>
           <Text style={styles.buttonText}>Prime Chat चुनें</Text>
         </TouchableOpacity>
@@ -41,20 +41,20 @@ export default function PrimePlans() {
         <View style={styles.planTop}>
           <View style={{ flex: 1 }}>
             <Text style={styles.planName}>Prime Plus</Text>
-            <Text style={styles.description}>अतिरिक्त प्राइवेसी अनुभव</Text>
+            <Text style={styles.description}>5 महीने का प्राइवेसी और ब्लॉक प्लान</Text>
           </View>
           <View style={styles.priceWrap}>
             <Text style={styles.price}>₹99</Text>
-            <Text style={styles.duration}>/ 30 दिन</Text>
+            <Text style={styles.duration}>/ 5 महीने</Text>
           </View>
         </View>
         <Text style={styles.bullet}>✓ Prime Chat की सुविधाएँ</Text>
-        <Text style={styles.bullet}>✓ प्राइवेसी और ब्लॉक कंट्रोल का प्लान</Text>
+        <Text style={styles.bullet}>✓ पूरे अकाउंट पर प्राइवेसी और ब्लॉक कंट्रोल</Text>
         <TouchableOpacity style={styles.secondaryButton} onPress={() => showPaymentPending('₹99 Prime Plus')}>
           <Text style={styles.buttonText}>Prime Plus चुनें</Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.note}>ध्यान दें: ब्लॉक करना सभी के लिए मुफ्त है। Prime लेने से किसी दूसरे व्यक्ति का लगाया हुआ ब्लॉक नहीं हटेगा और न ही उसकी प्राइवेसी पार होगी। 30 दिन की अवधि भुगतान की सफल पुष्टि के बाद शुरू होगी।</Text>
+      <Text style={styles.note}>ध्यान दें: दोनों प्लान पूरे अकाउंट पर लागू होंगे। ब्लॉक सभी के लिए मुफ्त है। कोई भी Prime प्लान किसी दूसरे व्यक्ति का लगाया हुआ ब्लॉक नहीं हटाएगा और न ही उसकी प्राइवेसी पार करेगा। प्लान की अवधि भुगतान की सफल पुष्टि के बाद शुरू होगी।</Text>
     </View>
   );
 }
