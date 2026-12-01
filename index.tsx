@@ -219,7 +219,7 @@ export default function HomeScreen() {
   async function addComment(postId: string) {
     if (!session?.user) return;
     const targetPost = posts.find((item) => item.id === postId);
-    if (targetPost && targetPost.user_id !== session.user.id && targetPost.allow_comments_from === 'nobody') {
+    if (targetPost && targetPost.user_id !== session.user.id && targetPost.allow_comments_from === 'none') {
       Alert.alert('कमेंट बंद हैं', 'इस पोस्ट के मालिक ने कमेंट की अनुमति बंद रखी है।');
       return;
     }
@@ -557,7 +557,7 @@ export default function HomeScreen() {
                 <TouchableOpacity onPress={() => toggleLike(item)} style={styles.actionButton}>
                   <Text style={styles.likeText}>{item.liked ? '❤️ पसंद' : '♡ पसंद'} · {item.likes}</Text>
                 </TouchableOpacity>
-                {(item.user_id === session.user.id || item.allow_comments_from !== 'nobody') && (
+                {(item.user_id === session.user.id || item.allow_comments_from !== 'none') && (
                   <TouchableOpacity onPress={() => { const opening = expandedComments === item.id ? null : item.id; setExpandedComments(opening); if (opening) loadComments(item.id); }} style={styles.actionButton}>
                     <Text style={styles.likeText}>💬 कमेंट</Text>
                   </TouchableOpacity>
