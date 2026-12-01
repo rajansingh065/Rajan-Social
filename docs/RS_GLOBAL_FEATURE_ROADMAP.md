@@ -201,7 +201,7 @@ Goal: let any RS user report a broken feature or app problem through an official
 - User describes what happened, what they expected, steps to reproduce, device/app version and approximate time; allow optional screenshot or screen recording.
 - Offer a user-confirmed diagnostic bundle containing only necessary technical data (app version, OS/device model, error code, relevant request correlation ID and sanitized crash details). Never silently collect message contents, passwords, OTPs, tokens, private media or precise location.
 - Before submission, preview what will be sent and allow removal of attachments/diagnostics. Warn users to hide personal details in screenshots.
-- Create a ticket/reference number, show submission confirmation and status: received, under review, waiting for user, fixed, or closed.
+- Create a ticket/complaint number, show submission confirmation and status: received, under review, waiting for user, fixed, or closed.
 - Let the user add follow-up information and receive an in-app response/notification. Provide reopen/appeal path for incorrectly closed reports.
 - Separate product bug reports from abuse, safety emergencies and account appeals; direct urgent safety situations to appropriate emergency help rather than implying a bug ticket is an emergency service.
 
@@ -336,7 +336,7 @@ Goal: make the first support response available inside the app at any time, whil
 - Give simple, step-by-step troubleshooting in the user's chosen language. Clearly label suggestions as guidance, not confirmed fixes.
 - Acknowledge the issue respectfully: “आपकी परेशानी समझ में आ गई है। मैं इसे सुधारने में मदद करने और ज़रूरत पड़ने पर सपोर्ट टीम तक पहुँचाने का प्रयास करूँगा।”
 - Never guarantee that a bug will be fixed immediately or by a specific time. Say that the team will review it and provide an estimated response only when a real service target exists.
-- With the user's confirmation, create or update a support ticket and show its reference number and status. Do not claim a ticket was created until the server confirms it.
+- With the user's confirmation, create or update a support ticket and show its complaint number and status. Do not claim a ticket was created until the server confirms it.
 - If the assistant cannot resolve the issue, the user can request a human support reply in the same conversation; preserve the transcript and ticket link so the user does not have to start over.
 - For widespread outages, show a verified service notice rather than repeatedly asking users to troubleshoot.
 - Keep emergency, abuse, account-compromise and other high-risk reports on dedicated escalation paths; do not treat an AI chat as emergency response.
@@ -363,10 +363,10 @@ Goal: make the first support response available inside the app at any time, whil
 - The assistant owns the first-line troubleshooting flow: understand the user's description, ask only necessary clarifying questions, identify the relevant feature/error and offer safe, clear steps in the user's language.
 - After each suggested fix, ask whether it worked. If it worked, record the case as self-service resolved and summarize the solution for the user's support history; do not create an unnecessary human ticket.
 - If the issue remains unresolved, the assistant should try another verified troubleshooting path when appropriate. When it cannot confidently solve the issue, offer to create a ticket; obtain confirmation before submitting non-urgent reports.
-- On confirmed ticket creation, preserve the conversation context and relevant user-approved diagnostics, assign a reference ID, route it to the correct support queue, and show the user the confirmed ticket status. Never say it was sent until the backend confirms creation/dispatch.
+- On confirmed ticket creation, preserve the conversation context and relevant user-approved diagnostics, assign a complaint number, route it to the correct support queue, and show the user the confirmed ticket status. Never say it was sent until the backend confirms creation/dispatch.
 - The user may explicitly request a human agent or RS owner at any point. Do not force repeated AI troubleshooting or obstruct this request: explain the available route, create/link a ticket when needed, and transfer the conversation to the authorized human-support queue. Direct owner escalation is available only through the official support workflow and authorized owner account; never expose private owner contact details or promise an immediate response.
 - Use sensible escalation rules even without an explicit request: unresolved after reasonable attempts, repeated failure, low confidence, account access/security, privacy/safety, billing/payment disputes, serious abuse reports, or a verified widespread incident. Emergency situations must be directed to appropriate emergency services, not left waiting in a support queue.
-- Keep a unified, user-visible support history for every support interaction: issue/report category, user description, conversation transcript, troubleshooting steps offered, user's confirmation of outcome, attachments/diagnostics the user approved, ticket ID, routing/escalation events, human replies, status changes, resolution summary and timestamps.
+- Keep a unified, user-visible support history for every support interaction: issue/report category, user description, conversation transcript, troubleshooting steps offered, user's confirmation of outcome, attachments/diagnostics the user approved, complaint number, routing/escalation events, human replies, status changes, resolution summary and timestamps.
 - Let users reopen or add information to a case, view status and previous replies, and request a human follow-up. Link duplicate reports to an existing incident where appropriate without silently discarding the user's report.
 - Apply strict access controls and retention rules: the reporting user can see their own history; only authorized support staff can see cases assigned/available to their role; owner access is audited. Never expose one user's reports or transcripts to another user. Provide retention/deletion controls consistent with safety, legal and operational requirements.
 - Maintain an audit log for every ticket creation, update, assignment, staff view/action, escalation, reply and closure. Keep user-facing case history separate from restricted internal staff notes.
@@ -379,7 +379,12 @@ Goal: make the first support response available inside the app at any time, whil
 - Update the screen as soon as a verified status change is saved; use realtime updates where reliable, with refresh/poll fallback and a visible last-synced time. Do not promise a literal one-second update if network, app state or backend delivery cannot guarantee it.
 - Send an in-app notification when the status changes, a staff reply arrives, more information is requested, a fix is ready to test, or the case is resolved. Let users control non-essential notification preferences.
 - Show a chronological progress timeline with timestamps for ticket creation, assignment, investigation updates, user replies, escalation, fix deployment/verification and closure. Do not expose restricted internal notes, private staff details or another user's information.
-- Let the user add a reply or approved attachment from the case screen, ask for human/owner escalation, and reopen a case where policy permits. Preserve the existing ticket ID and history.
+- Let the user add a reply or approved attachment from the case screen, ask for human/owner escalation, and reopen a case where policy permits. Preserve the existing complaint number and history.
 - Distinguish **fix proposed**, **fix deployed**, and **user confirmed fixed**; never mark a problem resolved merely because a staff member changed its status without the defined verification rule.
 - Backend must be the source of truth: persist status events transactionally, authorize every read/write with RLS or secure server functions, prevent users from changing staff-only states, and audit staff updates.
 - Test realtime disconnect/reconnect, duplicate/out-of-order events, offline mode, notification delivery, multi-device viewing, user isolation and status/timestamp consistency before release.
+
+### User-facing complaint number terminology
+- In all user-facing RS screens, messages, notifications, history and support conversations, label the unique identifier as **Complaint Number (शिकायत नंबर)**, not Ticket Number.
+- Keep any internal database ticket/record ID hidden from users; it may remain an internal technical identifier for staff and backend operations.
+- Use the same complaint number consistently across the report details, status timeline, notifications, replies, reopen flow and support history.
