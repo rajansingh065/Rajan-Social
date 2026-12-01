@@ -209,9 +209,9 @@ export default function HomeScreen() {
   }
 
   async function loadComments(postId: string) {
-    const { data, error } = await supabase.from('comments').select('id,user_id,body,created_at').eq('post_id', postId).order('created_at', { ascending: true }).limit(50);
+    const { data, error } = await supabase.from('comments').select('id,user_id,body,created_at').eq('post_id', postId).order('created_at', { ascending: false }).limit(50);
     if (error) Alert.alert('कमेंट लोड नहीं हुए', error.message);
-    else setCommentsByPost((current) => ({ ...current, [postId]: data ?? [] }));
+    else setCommentsByPost((current) => ({ ...current, [postId]: [...(data ?? [])].reverse() }));
   }
 
   async function addComment(postId: string) {
