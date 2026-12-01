@@ -114,7 +114,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
       if (!person) return [];
       const conversation = conversationMap.get(member.conversation_id);
       const latest = latestByConversation.get(member.conversation_id);
-      return [{ conversationId: member.conversation_id, person, lastMessage: latest?.body ?? 'बातचीत शुरू करें', createdAt: latest?.created_at ?? conversation?.created_at ?? '' }];
+      return [{ conversationId: member.conversation_id, person, lastMessage: latest?.body || 'मीडिया संदेश / बातचीत शुरू करें', createdAt: latest?.created_at ?? conversation?.created_at ?? '' }];
     });
     const unique = [...new Map(items.map((item) => [item.conversationId, item])).values()];
     unique.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -261,7 +261,12 @@ export default function DirectMessages({ userId }: { userId: string }) {
       .limit(100);
     setLoadingOlder(false);
     if (error) { Alert.alert('पुरानी चैट लोड नहीं हुई', error.message); return; }
-    const older = ((data ?? []) as Message[]).reverse();
+    const rawOlder = ((data ?? []) as Message[]).reverse();
+    const older = await Promise.all(rawOlder.map(async (message) => {
+      if (!message.media_url || message.media_type === 'text') return message;
+      const { data: signed } = await supabase.storage.from('chat-media').createSignedUrl(message.media_url, 3600);
+      return { ...message, display_url: signed?.signedUrl ?? null };
+    }));
     setHasOlderMessages(older.length === 100);
     if (older.length) setMessages((current) => [...older, ...current]);
   }
