@@ -21,6 +21,7 @@ import { supabase } from './supabase';
 import StoriesBar from './components/StoriesBar';
 import PeopleSearch from './components/PeopleSearch';
 import DirectMessages from './components/DirectMessages';
+import AdminModeration from './components/AdminModeration';
 import AccountSettings from './components/AccountSettings';
 import Notifications from './components/Notifications';
 import MediaVideo from './components/MediaVideo';
@@ -532,6 +533,7 @@ export default function HomeScreen() {
       <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} onDataSaverPreferenceChange={setDataSaverEnabled} />
       <Notifications userId={session.user.id} />
       <DirectMessages userId={session.user.id} />
+      <AdminModeration />
       <View style={styles.composer}>
         <Text style={styles.heading}>कुछ नया साझा करें</Text>
         <TextInput
