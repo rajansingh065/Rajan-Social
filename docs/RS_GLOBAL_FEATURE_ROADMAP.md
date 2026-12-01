@@ -260,3 +260,37 @@ These are RS product ideas intended to go beyond copying familiar social-network
 - Treat AI-generated summaries, translations, moderation and scam warnings as assistive and fallible; provide correction/report routes and human review for consequential decisions.
 - For children and teens, use age-appropriate defaults, minimize data collection and avoid public discoverability of sensitive details.
 - Every feature must have a named owner, user benefit, abuse case review, privacy impact review, backend authorization, test plan and rollback plan before release.
+
+## RS Ultra Low Data & Network Efficiency
+Goal: make RS useful while consuming as little mobile data as reasonably possible. Low data use is a core product requirement, not an optional cosmetic setting. Planned only until implemented and measured on real devices and networks.
+
+### Default data-saving behavior
+- Disable video autoplay by default on mobile data; show a lightweight preview and require a tap to play.
+- Offer a **Data Saver** mode with low-resolution image previews, user-selected video quality and compressed media delivery.
+- Do not preload videos, reels, stories or large images on mobile data. Preload only on Wi-Fi when the user explicitly enables it.
+- Load feed items in small pages; fetch more only when the user asks or scrolls near the end.
+- Use efficient image formats and responsive sizes; avoid downloading an original-resolution image when a small preview is enough.
+- Compress uploads on-device with user-visible quality choices; avoid repeatedly uploading unchanged media.
+- Use adaptive video streaming/bitrate where supported, and provide a low-resolution playback option.
+- Pause nonessential background refresh, analytics uploads and sync on metered/weak networks; batch small requests where safe.
+- Avoid duplicate API requests, poll only when necessary, use realtime connections responsibly, and back off on errors or poor connectivity.
+- Cache recently viewed safe-to-cache content with size limits, expiry and a clear **Clear Cache** control; never cache private content in a way that exposes it to another device user.
+- Keep notifications compact and avoid downloading attached media until the user opens it.
+- Make offline drafts and queued uploads available, with retry controls that do not repeatedly consume data in the background.
+
+### User controls and transparency
+- A visible **Data Usage** page shows estimated RS data use by images, video, messages, uploads and background activity, with date range and a clear estimate label.
+- Let users choose: Ultra Saver, Saver, Balanced or High Quality; explain the quality/data trade-off.
+- Let users set video playback to Wi-Fi only, low data, or ask every time.
+- Provide a switch to restrict background data and auto-downloads on mobile networks.
+- Show the size of large uploads/downloads before they start where practical.
+- Clearly distinguish Wi-Fi and mobile-data behavior; never silently switch to high-quality media.
+- Allow users to reset usage estimates and clear cached media.
+
+### Engineering and verification requirements
+- Set measurable data budgets for feed first load, scrolling, opening a profile, viewing a story, chat refresh and background idle use; publish targets after baseline measurement.
+- Instrument network requests and payload sizes without collecting message contents or sensitive personal data.
+- Test on slow 2G/3G-like networks, metered mobile data, intermittent connectivity and low-end Android devices.
+- Measure MB consumed per defined user journey and compare against a documented baseline; optimize regressions before release.
+- Ensure data-saving behavior does not bypass privacy, security, age restrictions, consent or required safety alerts.
+- Do not promise a fixed percentage of savings until independent repeatable measurements support it.
