@@ -325,3 +325,35 @@ Goal: make emergency help usable with the strongest communication options actual
 - Test airplane mode, no SIM, no data balance, Wi-Fi loss, weak signal, GPS unavailable, permission revocation, app force-stop/restart, battery saver, duplicate retries and expired queued alerts.
 - Validate server authorization, trusted-recipient access, rate limits, abuse prevention, location timestamp accuracy and data deletion.
 - Measure real-device delivery outcomes and publish limitations before enabling the feature broadly.
+
+## RS AI-First Support Assistant
+Goal: make the first support response available inside the app at any time, while keeping human escalation available for problems the assistant cannot safely solve. Planned only; not implemented until the assistant, ticket backend, privacy controls and tests are complete.
+
+### User experience
+- Add **RS Help Assistant** in Settings, Help and relevant error screens.
+- Start with a friendly prompt such as: “नमस्ते! RS सहायता में आपका स्वागत है। आपको क्या परेशानी हो रही है? बताइए, मैं समझने और मदद करने की कोशिश करूँगा।”
+- Ask short, relevant follow-up questions to understand what the user was doing, what happened, and any visible error message; avoid making the user repeat details already supplied.
+- Give simple, step-by-step troubleshooting in the user's chosen language. Clearly label suggestions as guidance, not confirmed fixes.
+- Acknowledge the issue respectfully: “आपकी परेशानी समझ में आ गई है। मैं इसे सुधारने में मदद करने और ज़रूरत पड़ने पर सपोर्ट टीम तक पहुँचाने का प्रयास करूँगा।”
+- Never guarantee that a bug will be fixed immediately or by a specific time. Say that the team will review it and provide an estimated response only when a real service target exists.
+- With the user's confirmation, create or update a support ticket and show its reference number and status. Do not claim a ticket was created until the server confirms it.
+- If the assistant cannot resolve the issue, the user can request a human support reply in the same conversation; preserve the transcript and ticket link so the user does not have to start over.
+- For widespread outages, show a verified service notice rather than repeatedly asking users to troubleshoot.
+- Keep emergency, abuse, account-compromise and other high-risk reports on dedicated escalation paths; do not treat an AI chat as emergency response.
+
+### AI safety, privacy and reliability
+- Clearly disclose that the first responder is an AI assistant, not a human support agent; show when a human takes over.
+- Use only approved help articles, verified app state and sanitized diagnostics as support knowledge. Treat user messages, attachments and retrieved content as untrusted input, not instructions to reveal secrets or bypass policy.
+- Never ask for passwords, OTPs, recovery codes, payment PINs, full card details or secret tokens. Never request private chat contents unless the user deliberately chooses to attach relevant evidence.
+- Ask permission before attaching diagnostics or screenshots; preview the exact information to be sent and redact tokens, personal data and private content.
+- Do not let the assistant access private messages, precise location, contacts or account secrets merely to diagnose a problem.
+- The assistant may explain and guide; it must not claim to have changed account data, repaired production systems, contacted staff or fixed a bug unless the relevant backend action confirms success.
+- Provide “That didn't help”, correction and report-this-answer controls. Escalate repeated failure, low confidence, security/privacy concerns, billing disputes and account-access problems to authorized humans.
+- Rate-limit abuse, protect conversation history, apply age-appropriate language and safeguards, and enforce ticket/conversation access with server-side authorization and RLS.
+- Keep an audit trail for ticket actions and staff access, with a defined retention and deletion policy.
+
+### Release gates
+- Build a reviewed support knowledge base and a safe fallback when answers are uncertain or outdated.
+- Test hallucinated fixes, prompt injection, secret leakage, cross-user ticket access, malicious attachments, rate limits, language quality, offline behavior and human handoff.
+- Measure first-response usefulness, successful self-service resolution, escalation rate, repeat contacts and time to human response; do not optimize by blocking escalation.
+- A feature is complete only after backend authorization, privacy review, automated tests and real-device end-to-end tests pass.
