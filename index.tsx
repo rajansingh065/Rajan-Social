@@ -334,7 +334,7 @@ export default function HomeScreen() {
       .select('id,user_id,caption,media_url,media_type,created_at,profiles(full_name,username,allow_comments_from)')
       .in('visibility', ['public', 'followers'])
       .order('created_at', { ascending: false })
-      .limit(40);
+      .limit(dataSaverEnabled ? 12 : 40);
     if (error) {
       Alert.alert('पोस्ट लोड नहीं हुए', error.message);
       setLoadingPosts(false);
@@ -627,7 +627,7 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
       <View style={styles.feedHeader}>
-        <Text style={styles.heading}>नए पोस्ट</Text>
+        <View><Text style={styles.heading}>नए पोस्ट</Text>{dataSaverEnabled && <Text style={{ color: "#a78bfa", fontSize: 10, marginTop: 2 }}>डेटा सेवर चालू · कम पोस्ट लोड होंगी</Text>}</View>
         <TouchableOpacity onPress={loadPosts}><Text style={styles.link}>रीफ्रेश</Text></TouchableOpacity>
       </View>
       {loadingPosts ? (
