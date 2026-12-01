@@ -75,3 +75,14 @@ No item is marked complete merely because it appears in a roadmap, screen or dat
 2. Add the two missing `post_tags` foreign-key indexes through a reviewed migration and verify with advisors.
 3. Review and optimize the 13 RLS policies without weakening authorization.
 4. Add feed pagination and inspect media delivery sizes; then measure actual mobile-data use on Android.
+
+## Product requirement clarification — user choice and post volume (2026-12-01)
+
+- There must be no product-imposed lifetime post-count cap (for example, 250,000 or 20 million posts).
+- The Data Saver batch size (12 posts) is only the number fetched in one feed page, not a limit on how many posts an account can publish or how many older posts exist.
+- Feed pagination was added so users can request subsequent batches; Data Saver fetches 12 at a time, normal mode fetches 40 at a time.
+- User choice remains central: Data Saver is an opt-in account preference. A separate explicit upload-quality selector is still a planned improvement; current picker quality is only a basic toggle-based choice.
+- Current app code enforces a 100 MB per-media upload check. This is a per-file technical guard, not a post-count cap. Actual service/storage quotas, network availability, moderation rules, and future plan limits must be disclosed honestly; the app cannot promise physically infinite storage or unlimited bandwidth.
+- Current inspected `posts` table constraints include media-type and visibility checks, primary key, and user foreign key; no per-account post-count constraint was found in those constraints.
+- Pagination implementation commit: `c3668ad22aade79b2b252cc96bb579934e1147de`.
+- Source was committed and fetched through GitHub. Combined commit status returned no status entries at check time; build/typecheck and Android testing are still pending.
