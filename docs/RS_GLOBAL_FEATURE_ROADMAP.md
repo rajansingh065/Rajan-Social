@@ -1,0 +1,118 @@
+# RS Global Social Platform — Master Feature Roadmap
+
+Status: planning baseline, not a claim that these features are implemented.
+
+## Product goal
+Build RS as a multilingual, accessible social platform that combines useful patterns from social networks, short-video services, messaging products, creator platforms, topic communities, visual discovery and local-language networks. Build original RS experiences; do not copy proprietary code, branding, or protected designs.
+
+## Already present in the repository (verify on device before release)
+- Email OTP sign-in and persistent sessions
+- Profiles, text/image/video posts, likes and comments
+- Stories, follows, private profiles, follow requests
+- Search, block/report, direct messages and read receipts
+- Notifications and Expo push integration
+- Account preferences, saved/archive/highlights/views
+- Creator earnings UI, Prime-plan UI, Emergency Center UI, moderation UI
+- Post drafts and chat-media/post-tag work recorded in prior commits
+
+Some screens are partial or UI-only. Monetization, payments, live video, production push delivery, emergency delivery, and end-to-end mobile behavior must not be advertised as working until backend integration and device tests pass.
+
+## Global experience
+- Locale-aware UI, date/time/number formatting, searchable language selector
+- Initial language coverage: Hindi, English, Bhojpuri, Maithili; planned: Japanese, Korean, Simplified/Traditional Chinese, Spanish, Portuguese, Arabic, French, Indonesian, Thai and more
+- RTL layout support; per-user language and optional translated captions/comments
+- User-controlled translation; show original alongside translation
+- Country/region settings for language and lawful availability, not for bypassing restrictions
+- Accessibility: screen-reader labels, dynamic text, captions, contrast, reduced motion and keyboard navigation
+- Low-data mode, adaptive image/video quality, offline drafts and retry queues
+
+## Feed and discovery
+- Following, For You, chronological, topic, local-language and mixed Explore feeds
+- Custom interest feed and universal safe Explore feed
+- Search across people, posts, hashtags, topics and communities
+- Not Interested, mute topic, hide creator, reset recommendations and explain-why-this-post controls
+- Transparent recommendation controls and age-appropriate ranking
+- Hashtags, trending topics, editorial/community collections and saved boards
+- Duplicate/spam/repost detection and user controls over sensitive topics
+
+## Publishing and media
+- Photo, carousel, text, long video, short video and audio posts
+- Short-video editor: trim, captions, cover, drafts, basic effects and licensed/original audio
+- Optional remix/duet/stitch only when the original creator permits it
+- Stories, highlights, scheduled posts, collaborative posts and polls
+- Alt text, subtitles, auto-caption review and content warnings
+- Creator watermark preference and attribution for remixes
+- Upload progress, resumable upload and media processing status
+
+## Messaging and communities
+- One-to-one and group chat, message requests, voice notes and media sharing
+- Voice/video calls only after permission, abuse controls and device testing
+- Channels/broadcasts, topic communities, community roles and moderation queues
+- Threads, Q&A, polls, events and community FAQs
+- Message edit/delete controls, report/block, rate limits and anti-spam
+- Encryption design review before claiming end-to-end encryption; never label ordinary transport security as E2EE
+- Teen accounts: safer defaults, limited stranger contact and no covert parent access to private message contents
+
+## Creator and professional tools
+- Creator dashboard with verified analytics, audience insights and content scheduling
+- Draft library, post calendar, media kit and collaboration invitations
+- Creator subscriptions/gifts/brand tools only after legal, tax, age and payment-provider review
+- Professional profile, portfolio, skills, learning posts and verified job listings
+- No fake earnings or balances; ledger-backed amounts only
+
+## Regional and cross-cultural features
+- Local trend pages and language/topic communities
+- Japan/Korea-inspired sticker packs, group/community UX and creator collaboration patterns
+- China-market-inspired short-video discovery, topic trends and mini-service concepts where legally available
+- India-inspired Indic-language feeds, local creator discovery and low-bandwidth support
+- Regional calendars, time zones, translation and moderation language coverage
+- Regional data protection, child-safety and content rules reviewed before launching in each country
+- Do not assume one app-store build or one backend is automatically available in every country
+
+## Trust, safety and teen protection — release blockers
+- Age assurance appropriate to local law; do not rely only on a self-entered birth date for sensitive access
+- Server-side age-band feed and content eligibility; creators label content and moderators can correct labels
+- Under-18 accounts never receive adult-only content or adult-targeted monetization prompts
+- Parent/guardian linking with verified guardian consent, visible to the teen and revocable/age-transition-aware under applicable law
+- Parent dashboard: screen-time summaries, privacy settings, contact-safety summaries and alerts; no secret reading of private DMs
+- Parent Lock/Unlock enforced server-side; only the verified linked guardian can change it; reinstall/logout must not bypass it
+- Emergency calling/help access remains available during a parent lock
+- Quiet hours, daily time limits, break reminders and notification controls
+- Block, mute, restrict, report, appeals, anti-harassment and impersonation protection
+- Human review escalation for serious reports, moderator audit logs and transparent enforcement
+- Location sharing off by default; precise location only with clear, time-limited consent
+- No public exposure of a minor's phone, exact location, school, or private contact details
+
+## Privacy and account controls
+- Download/export data, account deactivation/deletion and session/device management
+- Login alerts, passkeys/2FA where supported, suspicious-session review
+- Granular controls for comments, mentions, tags, messages, read receipts and activity status
+- Private-by-default teen profiles and follower approval
+- Data retention schedule, deletion propagation and privacy policy per launch region
+
+## Commerce and services (later phase)
+- Verified business pages, catalogs, creator storefronts and service listings
+- In-app mini-services only in a sandbox with permission review and clear privacy boundaries
+- Payments, subscriptions, tips and payouts only through approved providers, server-verified webhooks and adult/legal eligibility where required
+- No wallet balance or payout UI unless backed by an auditable ledger and real payment integration
+- No financial transactions for under-18 users unless explicitly lawful and guardian-authorized
+
+## Reliability and operations
+- Database migrations with RLS tests, least-privilege access and no service-role secrets in clients
+- Automated TypeScript/lint/tests, migration checks, dependency scanning and release builds
+- Crash/error monitoring, abuse metrics, rate limits, backups and recovery drills
+- CDN/media optimization, pagination, caching and load testing
+- Admin tools with trusted server-side roles, audit logs and separation of duties
+- Feature flags and staged country-by-country rollout
+
+## Delivery order
+1. **Foundation and audit:** map existing screens, schema, RLS, auth, CI and build state; classify each feature as working, partial, UI-only or missing.
+2. **Safety foundation:** age bands, content labels, server-side feed eligibility, guardian link and parent lock architecture.
+3. **Core global UX:** localization framework, language selector, accessible navigation, custom/Explore feeds and recommendation controls.
+4. **Media and community:** reliable short-video pipeline, creator permissions, communities, channels and improved messaging.
+5. **Creator/pro tools:** analytics, scheduling, collaboration and verified professional features.
+6. **Regional rollout:** translation quality, local trends, policy review, moderation coverage and regional availability.
+7. **Commerce and advanced services:** only after compliance, security, provider integration and independent testing.
+
+## Definition of done
+A feature is complete only when its UI, backend, authorization/RLS, error states, accessibility, tests, migration, privacy behavior and real-device behavior have been checked. A design mockup, button, database table or queued build alone is not proof of completion.
