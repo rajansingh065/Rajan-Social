@@ -24,7 +24,7 @@ const defaults: Settings = {
   data_saver_enabled: false,
 };
 
-export default function AccountSettings({ userId, onNotificationsPreferenceChange }: { userId: string; onNotificationsPreferenceChange?: () => void }) {
+export default function AccountSettings({ userId, onNotificationsPreferenceChange, onDataSaverPreferenceChange }: { userId: string; onNotificationsPreferenceChange?: () => void; onDataSaverPreferenceChange?: (enabled: boolean) => void }) {
   const [settings, setSettings] = useState<Settings>(defaults);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<keyof Settings | null>(null);
@@ -50,6 +50,8 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
     if (error) {
       setSettings((current) => ({ ...current, [key]: previous }));
       Alert.alert('सेटिंग सेव नहीं हुई', error.message);
+    } else if (key === 'data_saver_enabled') {
+      onDataSaverPreferenceChange?.(value as boolean);
     } else if (key === 'notifications_enabled') {
       if (value === false) {
         const { error: tokenError } = await supabase.from('push_tokens').delete().eq('user_id', userId);
