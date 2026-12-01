@@ -18,6 +18,8 @@ export default function DirectMessages({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [readReceiptsEnabled, setReadReceiptsEnabled] = useState(true);
+  const [hasOlderMessages, setHasOlderMessages] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   useEffect(() => {
     void loadInbox();
@@ -113,6 +115,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     setActivePerson(item.person);
     setConversationId(item.conversationId);
     setMessages([]);
+    setHasOlderMessages(true);
     await loadMessages(item.conversationId);
     setLoading(false);
   }
@@ -127,6 +130,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     setLoading(true);
     setActivePerson(person);
     setMessages([]);
+    setHasOlderMessages(true);
     setConversationId(null);
 
     const { data: mine, error: mineError } = await supabase.from('conversation_members')
@@ -176,6 +180,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     if (error) { if (!silent) Alert.alert('मैसेज लोड नहीं हुए', error.message); }
     else {
       const rows = ((data ?? []) as Message[]).reverse();
+      setHasOlderMessages(rows.length === 100);
       const unreadIds = readReceiptsEnabled
         ? rows.filter((message) => message.sender_id !== userId && !message.read_at).map((message) => message.id)
         : [];
@@ -187,6 +192,23 @@ export default function DirectMessages({ userId }: { userId: string }) {
         setMessages(rows.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message));
       } else setMessages(rows);
     }
+  }
+
+  async function loadOlderMessages() {
+    if (!conversationId || !messages.length || !hasOlderMessages || loadingOlder) return;
+    setLoadingOlder(true);
+    const oldest = messages[0].created_at;
+    const { data, error } = await supabase.from('messages')
+      .select('id,sender_id,body,created_at,read_at')
+      .eq('conversation_id', conversationId)
+      .lt('created_at', oldest)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    setLoadingOlder(false);
+    if (error) { Alert.alert('पुरानी चैट लोड नहीं हुई', error.message); return; }
+    const older = ((data ?? []) as Message[]).reverse();
+    setHasOlderMessages(older.length === 100);
+    if (older.length) setMessages((current) => [...older, ...current]);
   }
 
   async function sendMessage() {
@@ -251,6 +273,9 @@ export default function DirectMessages({ userId }: { userId: string }) {
             <>
               <FlatList
                 data={messages}
+                onEndReached={loadOlderMessages}
+                onEndReachedThreshold={0.25}
+                ListHeaderComponent={loadingOlder ? <ActivityIndicator color="#a78bfa" /> : hasOlderMessages && messages.length ? <Text style={styles.hint}>ऊपर स्क्रॉल करके पुरानी चैट लोड करें</Text> : null}
                 keyExtractor={(item) => item.id}
                 style={styles.messageList}
                 ListEmptyComponent={<Text style={styles.hint}>अभी बातचीत शुरू करें।</Text>}
