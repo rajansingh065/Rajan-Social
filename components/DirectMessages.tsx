@@ -94,10 +94,8 @@ export default function DirectMessages({ userId }: { userId: string }) {
   }
 
   async function openExistingChat(item: InboxItem) {
-    if (!(await canMessage(item.person))) {
-      Alert.alert('मैसेज उपलब्ध नहीं', 'इस सदस्य ने केवल अपने फॉलोअर्स से मैसेज लेने की अनुमति दी है।');
-      return;
-    }
+    // Existing conversations remain readable; the database RLS policy
+    // independently decides whether the current user may send a new message.
     setLoading(true);
     setActivePerson(item.person);
     setConversationId(item.conversationId);
