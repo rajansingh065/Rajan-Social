@@ -230,3 +230,33 @@ Goal: let any RS user report a broken feature or app problem through an official
 - Restrict staff access by role, keep an audit trail, rate-limit messages and protect attachments. Staff must not initiate unsolicited private chats with minors; support conversations should be user-initiated, clearly labelled and visible in the support history.
 - Do not promise instant replies or 24/7 human availability unless actually staffed. The system should show when a reply is automated versus written by a human.
 - Enforce access server-side so only the reporting user and authorized support staff can read the thread; never expose support messages to other users.
+
+## RS Beyond — original differentiators
+These are RS product ideas intended to go beyond copying familiar social-network patterns. Each remains planned until implemented and tested.
+
+### User-owned control and transparency
+- **Why am I seeing this?** Explain the main signals behind a recommendation and let the user change or reset those signals.
+- **Feed recipe builder:** let users combine followed accounts, topics, languages and time order into named feed presets.
+- **Privacy check-up:** a guided review that shows who can see profile details, posts, stories, tags, activity and location, with one-tap safe defaults.
+- **Permission timeline:** a readable history of active sharing permissions (such as live-location sessions and connected devices) with revoke controls.
+- **Data passport:** let users review, export and request deletion of their account data in understandable categories.
+- **Account recovery plan:** trusted recovery options and clear recovery status without exposing passwords, OTPs or secret credentials.
+
+### Safer communication and community
+- **Conversation boundaries:** per-person controls for messages, calls, group invites, mentions and replies, with clear explanations.
+- **Context-aware anti-scam warnings:** warn about suspicious links, impersonation patterns and requests for money; do not claim perfect fraud detection.
+- **Community health tools:** transparent rules, moderator actions, appeals, slow mode, member voting and public incident notices.
+- **Support continuity:** every support chat can be linked to a ticket; users can see whether a reply is automated or human, the ticket status and the last update. No promise of instant owner response or 24/7 service unless staffed.
+
+### Better access and creator fairness
+- **Low-connectivity continuity:** resumable uploads, queued actions, offline drafts and clear sync status.
+- **Accessibility-first publishing:** caption quality review, alt text prompts, readable text, audio descriptions where feasible and reduced-motion options.
+- **Creator transparency receipts:** show verified reach, eligible views and any deductions/adjustments used in creator calculations; never display estimated earnings as paid money.
+- **Portable community tools:** allow admins to export community rules, events and permitted public content, subject to member privacy and consent.
+
+### Responsible rollout rules
+- Prioritize safety, privacy, reliability and accessibility before novelty.
+- Do not build covert tracking, hidden message-reading, forced contact uploads, deceptive engagement loops or undisclosed recommendation manipulation.
+- Treat AI-generated summaries, translations, moderation and scam warnings as assistive and fallible; provide correction/report routes and human review for consequential decisions.
+- For children and teens, use age-appropriate defaults, minimize data collection and avoid public discoverability of sensitive details.
+- Every feature must have a named owner, user benefit, abuse case review, privacy impact review, backend authorization, test plan and rollback plan before release.
