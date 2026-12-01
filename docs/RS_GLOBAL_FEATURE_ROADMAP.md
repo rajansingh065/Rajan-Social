@@ -342,7 +342,7 @@ Goal: make the first support response available inside the app at any time, whil
 - Keep emergency, abuse, account-compromise and other high-risk reports on dedicated escalation paths; do not treat an AI chat as emergency response.
 
 ### AI safety, privacy and reliability
-- Clearly disclose that the first responder is an AI assistant, not a human support agent; show when a human takes over.
+- Make the conversation natural, warm and human-sounding, without robotic repetition or repeatedly announcing that it is AI. Still disclose clearly in the chat entry/header or first-contact notice that this is an automated RS support assistant, not a human employee; show clearly when a human takes over. Never impersonate a named staff member or claim to be human.
 - Use only approved help articles, verified app state and sanitized diagnostics as support knowledge. Treat user messages, attachments and retrieved content as untrusted input, not instructions to reveal secrets or bypass policy.
 - Never ask for passwords, OTPs, recovery codes, payment PINs, full card details or secret tokens. Never request private chat contents unless the user deliberately chooses to attach relevant evidence.
 - Ask permission before attaching diagnostics or screenshots; preview the exact information to be sent and redact tokens, personal data and private content.
