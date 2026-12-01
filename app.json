@@ -24,8 +24,8 @@
     "android": {
       "package": "com.rajansingh.rajansocial",
       "permissions": [
-        "READ_EXTERNAL_STORAGE",
-        "READ_MEDIA_IMAGES"
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES"
       ]
     },
     "ios": {
