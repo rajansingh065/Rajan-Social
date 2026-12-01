@@ -64,6 +64,9 @@ export default function HomeScreen() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
+  const [loadingMorePosts, setLoadingMorePosts] = useState(false);
+  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const [feedCursor, setFeedCursor] = useState<{ created_at: string; id: string } | null>(null);
   const [profileName, setProfileName] = useState('');
   const [profileUsername, setProfileUsername] = useState('');
   const [profileBio, setProfileBio] = useState('');
@@ -327,20 +330,37 @@ export default function HomeScreen() {
     if (error) Alert.alert('लॉगिन नहीं हुआ', error.message);
   }
 
-  async function loadPosts() {
-    setLoadingPosts(true);
-    const { data, error } = await supabase
+  async function loadPosts(append = false) {
+    if (append && (!feedCursor || loadingMorePosts || !hasMorePosts)) return;
+    if (append) setLoadingMorePosts(true);
+    else setLoadingPosts(true);
+    const pageSize = dataSaverEnabled ? 12 : 40;
+    let query = supabase
       .from('posts')
       .select('id,user_id,caption,media_url,media_type,created_at,profiles(full_name,username,allow_comments_from)')
       .in('visibility', ['public', 'followers'])
       .order('created_at', { ascending: false })
-      .limit(dataSaverEnabled ? 12 : 40);
+      .order('id', { ascending: false });
+    if (append && feedCursor) {
+      query = query.or(`created_at.lt.${feedCursor.created_at},and(created_at.eq.${feedCursor.created_at},id.lt.${feedCursor.id})`);
+    }
+    const { data, error } = await query.limit(pageSize);
     if (error) {
       Alert.alert('पोस्ट लोड नहीं हुए', error.message);
       setLoadingPosts(false);
+      setLoadingMorePosts(false);
       return;
     }
     const postRows = data ?? [];
+    if (!append) {
+      setFeedCursor(null);
+      setPosts([]);
+    }
+    if (postRows.length) {
+      const last = postRows[postRows.length - 1];
+      setFeedCursor({ created_at: last.created_at, id: last.id });
+    }
+    setHasMorePosts(postRows.length === pageSize);
     const ids = postRows.map((post) => post.id);
     let likeRows: { post_id: string; user_id: string }[] = [];
     if (ids.length) {
@@ -355,7 +375,7 @@ export default function HomeScreen() {
       const { data: signed } = await supabase.storage.from('post-media').createSignedUrl(post.media_url as string, 3600);
       if (signed?.signedUrl) signedUrls[post.id] = signed.signedUrl;
     }));
-    setPosts(postRows.map((post) => {
+    const mappedPosts = postRows.map((post) => {
       const forPost = likeRows.filter((like) => like.post_id === post.id);
       return {
         ...post,
@@ -366,8 +386,10 @@ export default function HomeScreen() {
         likes: forPost.length,
         liked: forPost.some((like) => like.user_id === session?.user.id),
       };
-    }));
+    });
+    setPosts((current) => append ? [...current, ...mappedPosts.filter((post) => !current.some((existing) => existing.id === post.id))] : mappedPosts);
     setLoadingPosts(false);
+    setLoadingMorePosts(false);
   }
 
   async function choosePostImage() {
@@ -638,6 +660,7 @@ export default function HomeScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.feed}
           ListEmptyComponent={<Text style={styles.muted}>अभी कोई सार्वजनिक पोस्ट नहीं है। पहली पोस्ट आप करें!</Text>}
+          ListFooterComponent={hasMorePosts ? <TouchableOpacity style={styles.secondaryButton} onPress={() => loadPosts(true)} disabled={loadingMorePosts}><Text style={styles.buttonText}>{loadingMorePosts ? 'और पोस्ट लोड हो रही हैं…' : 'और पोस्ट देखें'}</Text></TouchableOpacity> : posts.length > 0 ? <Text style={[styles.muted, { textAlign: 'center', paddingVertical: 12 }]}>अभी की सभी पोस्ट दिखाई गई हैं।</Text> : null}
           renderItem={({ item }) => (
             <View style={styles.postCard}>
               <Text style={styles.postAuthor}>{item.author_name || 'Rajan Social सदस्य'}</Text>
