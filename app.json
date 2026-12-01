@@ -22,7 +22,10 @@
       "typedRoutes": true
     },
     "android": {
-      "package": "com.rajansingh.rajansocial"
+      "package": "com.rajansingh.rajansocial",
+      "permissions": [
+        "READ_EXTERNAL_STORAGE"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.rajansingh.rajansocial"
