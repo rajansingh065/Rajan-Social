@@ -349,19 +349,33 @@ export default function HomeScreen() {
       }
       setUploadingImage(false);
     }
-    const { error } = await supabase.from('posts').insert({
+    const { data: createdPost, error } = await supabase.from('posts').insert({
       user_id: session.user.id,
       caption: text,
       media_url: mediaPath,
       media_type: pickedImage ? (pickedImage.type === 'video' ? 'video' : 'image') : 'text',
       visibility: 'public',
-    });
+    }).select('id').single();
     setBusy(false);
     if (error) {
       if (mediaPath) await supabase.storage.from('post-media').remove([mediaPath]);
       Alert.alert('पोस्ट नहीं हुई', error.message);
     } else {
+      if (createdPost?.id && tagUsernames.trim()) {
+        const usernames = [...new Set(tagUsernames.split(',').map((name) => name.trim().replace(/^@/, '').toLowerCase()).filter(Boolean))].slice(0, 10);
+        for (const username of usernames) {
+          const { data: target, error: lookupError } = await supabase.from('profiles')
+            .select('id,allow_tags').eq('username', username).maybeSingle();
+          if (lookupError || !target) { Alert.alert('टैग नहीं मिला', '@' + username + ' को नहीं खोज पाए। पोस्ट प्रकाशित है।'); continue; }
+          if (target.allow_tags === false) { Alert.alert('टैग की अनुमति नहीं', '@' + username + ' ने टैग बंद रखा है।'); continue; }
+          const { error: tagError } = await supabase.from('post_tags').insert({
+            post_id: createdPost.id, tagged_user_id: target.id, tagged_by: session.user.id,
+          });
+          if (tagError) Alert.alert('टैग सेव नहीं हुआ', '@' + username + ': ' + tagError.message);
+        }
+      }
       setCaption('');
+      setTagUsernames('');
       setPickedImage(null);
       loadPosts();
     }
@@ -529,6 +543,7 @@ export default function HomeScreen() {
           style={[styles.input, styles.captionInput]}
         />
         <TouchableOpacity style={styles.secondaryButton} onPress={choosePostImage}><Text style={styles.buttonText}>{pickedImage ? 'मीडिया बदलें' : '📷 फोटो / वीडियो चुनें'}</Text></TouchableOpacity>
+        <TextInput value={tagUsernames} onChangeText={setTagUsernames} placeholder="टैग करें: username1, username2" placeholderTextColor="#888" autoCapitalize="none" style={styles.input} maxLength={300} />
         {pickedImage && <View style={styles.selectedImageWrap}>{pickedImage.type === 'video' ? <MediaVideo uri={pickedImage.uri} style={styles.selectedImage} muted loop /> : <Image source={{ uri: pickedImage.uri }} style={styles.selectedImage} />}<TouchableOpacity onPress={() => setPickedImage(null)}><Text style={styles.link}>मीडिया हटाएँ</Text></TouchableOpacity></View>}
         <TouchableOpacity style={[styles.primaryButton, busy && styles.disabled]} disabled={busy} onPress={publishPost}>
           {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{uploadingImage ? 'मीडिया अपलोड हो रही है…' : 'पोस्ट करें'}</Text>}
