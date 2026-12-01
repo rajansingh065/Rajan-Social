@@ -70,6 +70,7 @@ export default function HomeScreen() {
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [pushRegistrationVersion, setPushRegistrationVersion] = useState(0);
   const [currentPushToken, setCurrentPushToken] = useState<string | null>(null);
+  const [dataSaverEnabled, setDataSaverEnabled] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -135,12 +136,13 @@ export default function HomeScreen() {
 
   async function loadProfile() {
     if (!session?.user) return;
-    const { data, error } = await supabase.from('profiles').select('full_name,username,bio,avatar_url').eq('id', session.user.id).maybeSingle();
+    const { data, error } = await supabase.from('profiles').select('full_name,username,bio,avatar_url,data_saver_enabled').eq('id', session.user.id).maybeSingle();
     if (error) { Alert.alert('प्रोफाइल लोड नहीं हुई', error.message); return; }
     if (data) {
       setProfileName(data.full_name ?? data.username ?? '');
       setProfileUsername(data.username ?? '');
       setProfileBio(data.bio ?? '');
+      setDataSaverEnabled(data.data_saver_enabled ?? false);
       setProfileAvatarPath(data.avatar_url ?? null);
       if (data.avatar_url) {
         const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(data.avatar_url, 3600);
@@ -158,7 +160,7 @@ export default function HomeScreen() {
   async function chooseProfileAvatar() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) { Alert.alert('अनुमति जरूरी है', 'प्रोफाइल फोटो चुनने के लिए फोटो लाइब्रेरी की अनुमति दें।'); return; }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: dataSaverEnabled ? 0.5 : 0.82 });
     if (!result.canceled && result.assets[0]) setPickedAvatar(result.assets[0]);
   }
 
@@ -313,7 +315,7 @@ export default function HomeScreen() {
       Alert.alert('अनुमति जरूरी है', 'फोटो चुनने के लिए फोटो लाइब्रेरी की अनुमति दें।');
       return;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: true, quality: 0.82 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: true, quality: dataSaverEnabled ? 0.5 : 0.82 });
     if (!result.canceled && result.assets[0]) setPickedImage(result.assets[0]);
   }
 
@@ -513,7 +515,7 @@ export default function HomeScreen() {
       </View>
       <StoriesBar userId={session.user.id} />
       <PeopleSearch userId={session.user.id} />
-      <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} />
+      <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} onDataSaverPreferenceChange={setDataSaverEnabled} />
       <Notifications userId={session.user.id} />
       <DirectMessages userId={session.user.id} />
       <View style={styles.composer}>
