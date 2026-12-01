@@ -112,3 +112,25 @@ using (
   bucket_id = 'chat-media'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
+
+-- Moderation access is controlled only by trusted app_metadata claims.
+-- Never derive admin privileges from user-editable user_metadata.
+alter table public.reports
+  drop constraint if exists reports_status_check;
+alter table public.reports
+  add constraint reports_status_check
+  check (status in ('open', 'reviewing', 'resolved', 'rejected'));
+
+create index if not exists reports_status_created_at_idx
+  on public.reports (status, created_at desc);
+
+drop policy if exists "Admins review reports" on public.reports;
+create policy "Admins review reports"
+on public.reports for select to authenticated
+using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Admins update report status" on public.reports;
+create policy "Admins update report status"
+on public.reports for update to authenticated
+using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
