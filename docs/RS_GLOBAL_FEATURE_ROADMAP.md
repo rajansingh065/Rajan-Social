@@ -190,3 +190,32 @@ Goal: an opt-in, one-tap live-location feature for any user — women, men, chil
 - Use authenticated, short-lived access to location updates; enforce recipient authorization server-side with RLS/secure functions, rate limits and audit events. Do not rely on client-side hiding.
 - Explain that GPS can be inaccurate and that the feature cannot guarantee rescue, connectivity or safety. Do not claim continuous updates when the OS suspends the app or the network is unavailable.
 - Test Android background permissions, battery optimization, permission revocation, app force-stop/restart, stale location, recipient removal, session expiry, account block/report and cross-account access before release.
+
+
+## RS Direct Owner Support & Bug Reporting
+Goal: let any RS user report a broken feature or app problem through an official in-app channel, with a traceable ticket for the support team and authorized RS owner/admin dashboard. Planned only; not implemented until backend, permissions, moderation and end-to-end tests pass.
+
+### User reporting flow
+- A visible **Report a Problem / RS Support** entry in Settings and relevant feature screens.
+- Report categories: login/account, profile, feed/posts, photos/videos, stories, messaging, notifications, privacy/safety, live location, payments (when enabled), performance/crash, accessibility, and other.
+- User describes what happened, what they expected, steps to reproduce, device/app version and approximate time; allow optional screenshot or screen recording.
+- Offer a user-confirmed diagnostic bundle containing only necessary technical data (app version, OS/device model, error code, relevant request correlation ID and sanitized crash details). Never silently collect message contents, passwords, OTPs, tokens, private media or precise location.
+- Before submission, preview what will be sent and allow removal of attachments/diagnostics. Warn users to hide personal details in screenshots.
+- Create a ticket/reference number, show submission confirmation and status: received, under review, waiting for user, fixed, or closed.
+- Let the user add follow-up information and receive an in-app response/notification. Provide reopen/appeal path for incorrectly closed reports.
+- Separate product bug reports from abuse, safety emergencies and account appeals; direct urgent safety situations to appropriate emergency help rather than implying a bug ticket is an emergency service.
+
+### Owner/support operations
+- Authenticated, role-restricted owner/support dashboard showing ticket queue, category, severity, affected app version, reproducibility, status and timestamps.
+- Notify authorized RS support/owner accounts about new and high-impact reports; group duplicate reports and identify widespread incidents.
+- Assign tickets, add internal notes, request more information, publish a known-issue notice and mark a fix version.
+- Maintain audit logs for staff access and status changes; least-privilege roles and no public exposure of the owner's personal phone/email.
+- Never let a report grant admin access or trust client-supplied role/severity. Enforce server-side authorization and rate limits; protect against spam, malicious uploads and abuse.
+- Define retention/deletion policy for attachments and diagnostics; restrict access to private user data and redact secrets from logs.
+- Track operational metrics such as time to first response, resolution time, repeat incidents and affected versions without exposing individual users.
+
+### Release gates
+- Secure database schema, RLS policies, private attachment storage, file type/size validation, malware scanning where available and signed, expiring staff-only access.
+- Test user isolation, owner/support role permissions, ticket status transitions, duplicate reports, upload failures, offline retry, notifications, deletion/retention and abuse/rate limits.
+- Do not claim that a report was delivered to the owner until the server confirms ticket creation and notification dispatch.
+- A feature is complete only after automated tests and real-device end-to-end tests pass.
