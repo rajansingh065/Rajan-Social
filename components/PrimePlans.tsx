@@ -54,7 +54,31 @@ export default function PrimePlans() {
           <Text style={styles.buttonText}>Prime Plus चुनें</Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.note}>ध्यान दें: दोनों प्लान पूरे अकाउंट पर लागू होंगे। ब्लॉक सभी के लिए मुफ्त है। कोई भी Prime प्लान किसी दूसरे व्यक्ति का लगाया हुआ ब्लॉक नहीं हटाएगा और न ही उसकी प्राइवेसी पार करेगा। प्लान की अवधि भुगतान की सफल पुष्टि के बाद शुरू होगी।</Text>
+      <View style={styles.featuresBox}>
+        <Text style={styles.featuresTitle}>Prime में आने वाली खास सुविधाएँ</Text>
+        <Text style={styles.featuresIntro}>ये सुविधाएँ तैयार और जाँच होने के बाद ही चालू होंगी। अभी इन्हें खरीदने या चालू होने का दावा नहीं किया जा रहा है।</Text>
+        {[
+          'प्रोफाइल के लिए खास थीम और रंग',
+          'Prime प्रोफाइल बैज',
+          'स्टोरी के लिए खास कवर डिजाइन',
+          'प्रोफाइल की विस्तृत पहुँच रिपोर्ट',
+          'पोस्ट ड्राफ्ट सुरक्षित रखना',
+          'पोस्ट और स्टोरी के लिए बेहतर प्रबंधन',
+          'चैट के अलग-अलग थीम',
+          'जरूरी चैट पिन करना',
+          'मैसेज के लिए अतिरिक्त रिएक्शन',
+          'सेव की गई पोस्ट के कस्टम कलेक्शन',
+          'प्रोफाइल पर अतिरिक्त सजावट विकल्प',
+          'स्टोरी के लिए अतिरिक्त लेआउट',
+        ].map((feature, index) => (
+          <View key={feature} style={styles.featureRow}>
+            <Text style={styles.featureNumber}>{String(index + 1).padStart(2, '0')}</Text>
+            <Text style={styles.featureText}>{feature}</Text>
+            <Text style={styles.soon}>जल्द</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.note}>ध्यान दें: दोनों प्लान पूरे अकाउंट पर लागू होंगे। ब्लॉक सभी के लिए मुफ्त है। कोई भी Prime प्लान किसी दूसरे व्यक्ति का लगाया हुआ ब्लॉक नहीं हटाएगा और न ही उसकी प्राइवेसी पार करेगा। प्लान की अवधि भुगतान की सफल पुष्टि के बाद ही शुरू होगी।</Text>
     </View>
   );
 }
@@ -78,5 +102,12 @@ const styles = StyleSheet.create({
   primaryButton: { backgroundColor: '#7652b5', borderRadius: 9, padding: 12, alignItems: 'center', marginTop: 13 },
   secondaryButton: { backgroundColor: '#45405f', borderRadius: 9, padding: 12, alignItems: 'center', marginTop: 13 },
   buttonText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  featuresBox: { marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: '#191526', borderWidth: 1, borderColor: '#39314d' },
+  featuresTitle: { color: '#f5d98b', fontSize: 14, fontWeight: '900' },
+  featuresIntro: { color: '#aaa3bc', fontSize: 10, lineHeight: 15, marginTop: 5, marginBottom: 5 },
+  featureRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#302a40' },
+  featureNumber: { color: '#9b82d0', fontSize: 10, fontWeight: '900', width: 26 },
+  featureText: { color: '#e4def0', fontSize: 11, flex: 1 },
+  soon: { color: '#c4b5fd', fontSize: 9, fontWeight: '800' },
   note: { color: '#aaa3bc', fontSize: 10, lineHeight: 15, marginTop: 12 },
 });
