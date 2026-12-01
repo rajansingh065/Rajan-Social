@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../supabase';
 import { sendSocialPush } from '../push';
 import * as ScreenCapture from 'expo-screen-capture';
 
 type Person = { id: string; full_name: string | null; username: string | null; allow_messages_from?: string };
-type Message = { id: string; sender_id: string; body: string; created_at: string; read_at: string | null };
+type Message = { id: string; sender_id: string; body: string; created_at: string; read_at: string | null; media_type?: 'text' | 'image' | 'video'; media_url?: string | null; display_url?: string | null };
 type InboxItem = { conversationId: string; person: Person; lastMessage: string; createdAt: string };
 
 export default function DirectMessages({ userId }: { userId: string }) {
@@ -21,6 +22,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
   const [readReceiptsEnabled, setReadReceiptsEnabled] = useState(true);
   const [hasOlderMessages, setHasOlderMessages] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
 
   useEffect(() => {
     void loadInbox();
@@ -213,11 +215,16 @@ export default function DirectMessages({ userId }: { userId: string }) {
   async function loadMessages(id = conversationId, silent = false) {
     if (!id) return;
     const { data, error } = await supabase.from('messages')
-      .select('id,sender_id,body,created_at,read_at')
+      .select('id,sender_id,body,created_at,read_at,media_type,media_url')
       .eq('conversation_id', id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
     if (error) { if (!silent) Alert.alert('मैसेज लोड नहीं हुए', error.message); }
     else {
-      const rows = ((data ?? []) as Message[]).reverse();
+      const rawRows = ((data ?? []) as Message[]).reverse();
+      const rows = await Promise.all(rawRows.map(async (message) => {
+        if (!message.media_url || message.media_type === 'text') return message;
+        const { data: signed } = await supabase.storage.from('chat-media').createSignedUrl(message.media_url, 3600);
+        return { ...message, display_url: signed?.signedUrl ?? null };
+      }));
       if (rows.length === 100) setHasOlderMessages(true);
       const unreadIds = readReceiptsEnabled
         ? rows.filter((message) => message.sender_id !== userId && !message.read_at).map((message) => message.id)
@@ -257,6 +264,31 @@ export default function DirectMessages({ userId }: { userId: string }) {
     const older = ((data ?? []) as Message[]).reverse();
     setHasOlderMessages(older.length === 100);
     if (older.length) setMessages((current) => [...older, ...current]);
+  }
+
+  async function sendMediaMessage() {
+    if (!conversationId || !activePerson || uploadingMedia) return;
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) { Alert.alert('अनुमति चाहिए', 'फोटो या वीडियो चुनने के लिए मीडिया लाइब्रेरी की अनुमति दें।'); return; }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: false, quality: 0.8, videoMaxDuration: 60 });
+    if (result.canceled || !result.assets?.length) return;
+    const asset = result.assets[0];
+    const mediaType = asset.type === 'video' ? 'video' : 'image';
+    const extension = (asset.fileName?.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'jpg')).replace(/[^a-zA-Z0-9]/g, '');
+    const objectPath = userId + '/' + conversationId + '/' + Date.now() + '.' + extension;
+    setUploadingMedia(true);
+    try {
+      const response = await fetch(asset.uri);
+      const blob = await response.blob();
+      const contentType = asset.mimeType || (mediaType === 'video' ? 'video/mp4' : 'image/jpeg');
+      const { error: uploadError } = await supabase.storage.from('chat-media').upload(objectPath, blob, { contentType, upsert: false });
+      if (uploadError) throw uploadError;
+      const { error: messageError } = await supabase.from('messages').insert({ conversation_id: conversationId, sender_id: userId, body: '', media_type: mediaType, media_url: objectPath });
+      if (messageError) { await supabase.storage.from('chat-media').remove([objectPath]); throw messageError; }
+      void sendSocialPush(activePerson.id, 'message', conversationId);
+      await loadMessages(); await loadInbox();
+    } catch (error: any) { Alert.alert('मीडिया नहीं भेजा गया', error?.message ?? 'कृपया दोबारा कोशिश करें।'); }
+    finally { setUploadingMedia(false); }
   }
 
   async function sendMessage() {
@@ -327,12 +359,17 @@ export default function DirectMessages({ userId }: { userId: string }) {
                 ListEmptyComponent={<Text style={styles.hint}>अभी बातचीत शुरू करें।</Text>}
                 renderItem={({ item }) => (
                   <View style={[styles.bubble, item.sender_id === userId ? styles.mine : styles.theirs]}>
-                    <Text style={styles.messageText}>{item.body}</Text>
+                    {item.media_type === 'image' && item.display_url ? <Image source={{ uri: item.display_url }} style={styles.chatImage} resizeMode="cover" /> : null}
+                    {item.media_type === 'video' && item.display_url ? <TouchableOpacity onPress={() => void Linking.openURL(item.display_url!)}><Text style={styles.link}>▶ वीडियो खोलें</Text></TouchableOpacity> : null}
+                    {!!item.body && <Text style={styles.messageText}>{item.body}</Text>}
                     <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}{item.sender_id === userId && item.read_at ? ' · पढ़ा' : ''}</Text>
                   </View>
                 )}
               />
               <View style={styles.sendRow}>
+                <TouchableOpacity style={styles.attachButton} onPress={sendMediaMessage} disabled={uploadingMedia || sending}>
+                  {uploadingMedia ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>＋</Text>}
+                </TouchableOpacity>
                 <TextInput value={draft} onChangeText={setDraft} placeholder="मैसेज लिखें..." placeholderTextColor="#888" style={[styles.input, { flex: 1 }]} multiline maxLength={2000} />
                 <TouchableOpacity style={styles.searchButton} onPress={sendMessage} disabled={sending || !draft.trim() || !conversationId}>
                   {sending ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>भेजें</Text>}
@@ -368,4 +405,6 @@ const styles = StyleSheet.create({
   messageText: { color: '#fff', fontSize: 14 },
   time: { color: '#c4b5fd', fontSize: 9, marginTop: 4, textAlign: 'right' },
   sendRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  attachButton: { backgroundColor: '#45405f', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, marginTop: 12, minWidth: 42, alignItems: 'center' },
+  chatImage: { width: 210, height: 180, borderRadius: 9, marginBottom: 4 },
 });
