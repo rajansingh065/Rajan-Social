@@ -371,3 +371,15 @@ Goal: make the first support response available inside the app at any time, whil
 - Apply strict access controls and retention rules: the reporting user can see their own history; only authorized support staff can see cases assigned/available to their role; owner access is audited. Never expose one user's reports or transcripts to another user. Provide retention/deletion controls consistent with safety, legal and operational requirements.
 - Maintain an audit log for every ticket creation, update, assignment, staff view/action, escalation, reply and closure. Keep user-facing case history separate from restricted internal staff notes.
 - Success measures must reward safe self-service resolution and user satisfaction, not suppressing escalation: track verified resolution, repeat-contact rate, unresolved cases, escalation requests honored and human response time.
+
+### Live ticket progress and instant user status
+- Add a **My Support / My Reports** screen where the user can open any report and see its latest status without contacting support again.
+- Show the current stage in plain language: received, queued for review, assigned, being investigated, waiting for user, fix in progress, fix available/ready to verify, resolved, or closed. Use only stages that the backend actually records.
+- Show the last-updated time, assigned support queue or staff role where appropriate, the latest public reply, and the next action expected from the user or RS team.
+- Update the screen as soon as a verified status change is saved; use realtime updates where reliable, with refresh/poll fallback and a visible last-synced time. Do not promise a literal one-second update if network, app state or backend delivery cannot guarantee it.
+- Send an in-app notification when the status changes, a staff reply arrives, more information is requested, a fix is ready to test, or the case is resolved. Let users control non-essential notification preferences.
+- Show a chronological progress timeline with timestamps for ticket creation, assignment, investigation updates, user replies, escalation, fix deployment/verification and closure. Do not expose restricted internal notes, private staff details or another user's information.
+- Let the user add a reply or approved attachment from the case screen, ask for human/owner escalation, and reopen a case where policy permits. Preserve the existing ticket ID and history.
+- Distinguish **fix proposed**, **fix deployed**, and **user confirmed fixed**; never mark a problem resolved merely because a staff member changed its status without the defined verification rule.
+- Backend must be the source of truth: persist status events transactionally, authorize every read/write with RLS or secure server functions, prevent users from changing staff-only states, and audit staff updates.
+- Test realtime disconnect/reconnect, duplicate/out-of-order events, offline mode, notification delivery, multi-device viewing, user isolation and status/timestamp consistency before release.
