@@ -26,6 +26,7 @@ import AdminModeration from './components/AdminModeration';
 import AccountSettings from './components/AccountSettings';
 import PrimePlans from './components/PrimePlans';
 import CreatorEarnings from './components/CreatorEarnings';
+import EmergencyCenter from './components/EmergencyCenter';
 import Notifications from './components/Notifications';
 import MediaVideo from './components/MediaVideo';
 import { sendSocialPush } from './push';
@@ -589,6 +590,7 @@ export default function HomeScreen() {
       </View>
       <PrimePlans />
       <CreatorEarnings userId={session.user.id} />
+      <EmergencyCenter userId={session.user.id} />
       <StoriesBar userId={session.user.id} />
       <PeopleSearch userId={session.user.id} />
       <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} onDataSaverPreferenceChange={setDataSaverEnabled} />
