@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
   Alert,
@@ -75,6 +76,8 @@ export default function HomeScreen() {
   const [pushRegistrationVersion, setPushRegistrationVersion] = useState(0);
   const [currentPushToken, setCurrentPushToken] = useState<string | null>(null);
   const [dataSaverEnabled, setDataSaverEnabled] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [draftLoading, setDraftLoading] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -137,6 +140,59 @@ export default function HomeScreen() {
     void registerPushToken().catch((error) => console.warn('Push registration failed:', error));
     return () => { active = false; };
   }, [session?.user.id]);
+
+  const draftStorageKey = session?.user ? `rs-post-draft:${session.user.id}` : null;
+
+  useEffect(() => {
+    let active = true;
+    async function loadDraft() {
+      if (!draftStorageKey) return;
+      setDraftLoading(true);
+      try {
+        const raw = await AsyncStorage.getItem(draftStorageKey);
+        if (!active || !raw) return;
+        const saved = JSON.parse(raw) as { caption?: string; tags?: string; savedAt?: string };
+        setCaption(saved.caption ?? '');
+        setTagUsernames(saved.tags ?? '');
+        setDraftSavedAt(saved.savedAt ?? null);
+      } catch (error) {
+        console.warn('Could not load post draft:', error);
+      } finally {
+        if (active) setDraftLoading(false);
+      }
+    }
+    void loadDraft();
+    return () => { active = false; };
+  }, [draftStorageKey]);
+
+  async function savePostDraft() {
+    if (!draftStorageKey) return;
+    const savedAt = new Date().toISOString();
+    try {
+      await AsyncStorage.setItem(draftStorageKey, JSON.stringify({
+        caption: caption.slice(0, 2200),
+        tags: tagUsernames.slice(0, 300),
+        savedAt,
+      }));
+      setDraftSavedAt(savedAt);
+      Alert.alert('ड्राफ्ट सेव हो गया', 'आपका टेक्स्ट और टैग इसी डिवाइस पर सेव हैं। चुनी हुई फोटो/वीडियो सेव नहीं हुई है।');
+    } catch (error: any) {
+      Alert.alert('ड्राफ्ट सेव नहीं हुआ', error?.message ?? 'डिवाइस स्टोरेज उपलब्ध नहीं है।');
+    }
+  }
+
+  async function clearPostDraft() {
+    if (!draftStorageKey) return;
+    try {
+      await AsyncStorage.removeItem(draftStorageKey);
+      setDraftSavedAt(null);
+      setCaption('');
+      setTagUsernames('');
+      Alert.alert('ड्राफ्ट हट गया', 'सेव किया हुआ टेक्स्ट ड्राफ्ट हटा दिया गया।');
+    } catch (error: any) {
+      Alert.alert('ड्राफ्ट नहीं हटा', error?.message ?? 'कृपया फिर कोशिश करें।');
+    }
+  }
 
   async function loadProfile() {
     if (!session?.user) return;
@@ -540,7 +596,19 @@ export default function HomeScreen() {
       <DirectMessages userId={session.user.id} />
       <AdminModeration />
       <View style={styles.composer}>
-        <Text style={styles.heading}>कुछ नया साझा करें</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={styles.heading}>कुछ नया साझा करें</Text>
+          <Text style={{ color: '#a78bfa', fontSize: 10, fontWeight: '700' }}>📝 ड्राफ्ट</Text>
+        </View>
+        {draftSavedAt && <Text style={{ color: '#aaa', fontSize: 10, marginTop: 5 }}>आखिरी ड्राफ्ट: {new Date(draftSavedAt).toLocaleString('hi-IN')}</Text>}
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+          <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={savePostDraft} disabled={draftLoading}>
+            <Text style={styles.buttonText}>{draftLoading ? 'लोड हो रहा है…' : 'ड्राफ्ट सेव करें'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={clearPostDraft} disabled={!draftSavedAt || draftLoading}>
+            <Text style={styles.buttonText}>ड्राफ्ट हटाएँ</Text>
+          </TouchableOpacity>
+        </View>
         <TextInput
           value={caption}
           onChangeText={setCaption}
