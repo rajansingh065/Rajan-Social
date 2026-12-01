@@ -17,7 +17,7 @@ Rajan Social is an Expo / React Native social app under active development, back
 
 ## Not yet verified or not yet implemented
 
-- Push delivery on a physical device (requires a linked EAS project, Android FCM credentials, a development/release build, and a real device test)
+- Push delivery on a physical device (requires Android FCM credentials, a release build, and a real device test)
 - Reels, live streaming, voice/video calls, and full media messaging
 - End-to-end device testing, production performance testing, and store submission
 - iOS push credentials (requires an Apple Developer account)
@@ -41,10 +41,10 @@ The Supabase client uses a publishable key. Never put a Supabase service-role or
 
 ### First-time EAS setup (Android)
 
-1. Sign in to the existing Expo account in a terminal: `npx eas-cli@latest login`.
-2. Check the signed-in account: `npm run eas:whoami`.
-3. From the project root, run `npm run eas:init`. EAS creates/links the project and writes the real `extra.eas.projectId` into the Expo app config. Do not invent or manually guess this UUID.
-4. In the Expo dashboard, open this project's Android credentials and configure Firebase Cloud Messaging (FCM) V1 using the Firebase service-account JSON. Keep that JSON private; never commit it to GitHub or paste it into chat.
+1. This repository is already linked to an EAS project (`0dc9e2a5-dd5f-4be9-a03a-b764afabf566`); do not run `eas:init` again unless the project owner intentionally relinks it.
+2. Sign in to the Expo account that owns the linked project: `npx eas-cli@latest login`.
+3. Check the signed-in account: `npm run eas:whoami`.
+4. In the Expo dashboard, configure Android Firebase Cloud Messaging (FCM) V1 credentials for push delivery. Keep the Firebase service-account JSON private; never commit it to GitHub or paste it into chat.
 5. Build an installable Android APK with `npm run build:android:preview`.
 
-The repository currently has no EAS project ID or confirmed Expo owner, so steps 1–3 must be completed while authenticated to the owner's Expo account before a cloud build can start. Push delivery also requires the FCM V1 credential and a physical-device test.
+A cloud build can run with the existing EAS project link. Push delivery still requires FCM V1 credentials and a physical-device test.
