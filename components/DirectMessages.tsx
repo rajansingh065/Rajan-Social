@@ -172,10 +172,10 @@ export default function DirectMessages({ userId }: { userId: string }) {
     if (!id) return;
     const { data, error } = await supabase.from('messages')
       .select('id,sender_id,body,created_at,read_at')
-      .eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
+      .eq('conversation_id', id).order('created_at', { ascending: false }).limit(100);
     if (error) { if (!silent) Alert.alert('मैसेज लोड नहीं हुए', error.message); }
     else {
-      const rows = (data ?? []) as Message[];
+      const rows = ((data ?? []) as Message[]).reverse();
       const unreadIds = readReceiptsEnabled
         ? rows.filter((message) => message.sender_id !== userId && !message.read_at).map((message) => message.id)
         : [];
