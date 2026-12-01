@@ -160,7 +160,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
 
   async function openChat(person: Person) {
     if (!(await canMessage(person))) {
-      Alert.alert('मैसेज उपलब्ध नहीं', person.allow_messages_from === 'nobody'
+      Alert.alert('मैसेज उपलब्ध नहीं', person.allow_messages_from === 'none'
         ? 'इस सदस्य ने मैसेज बंद रखे हैं।'
         : 'यह सदस्य केवल अपने फॉलोअर्स से मैसेज लेता है।');
       return;
