@@ -50,3 +50,28 @@ Scope: repository source inspection only. This is not a device, penetration, del
 
 ## Definition of completion
 No item is marked complete merely because it appears in a roadmap, screen or database table. Completion requires code review, server authorization/RLS tests, automated tests, failure-state handling and real-device verification. Report measured results and limitations honestly.
+
+## Sprint 1 — live Supabase checks and first Data Saver change (2026-12-01)
+
+### Live project checks
+- All 29 inspected public tables have RLS enabled.
+- Security advisor currently reports one warning: leaked-password protection is disabled in Supabase Auth. This is a dashboard setting; it was not changed from this code workflow.
+- Performance advisor reports two unindexed foreign keys on `public.post_tags`: `tagged_by` and `tagged_user_id`.
+- Performance advisor reports 13 RLS policies with per-row auth function evaluation, plus multiple permissive-policy and duplicate-index warnings. These require policy-by-policy review; no blanket policy rewrite or index deletion was performed.
+- Some social-table policies are declared for the `public` role but use `auth.uid()` ownership predicates. They do not by themselves establish anonymous access, but should be normalized to the least-privilege role after regression tests.
+- No live schema or RLS changes were made during this audit.
+
+### First code change
+- Commit: `72ade9e92c71c1eeffe34235756a7c21d4be1b4f`
+- When Data Saver is enabled, the initial feed query now loads 12 posts instead of 40.
+- The feed UI displays a small “Data Saver on” indicator.
+- The existing balanced/default mode remains at 40 posts.
+- The change was fetched back from GitHub and verified in source.
+- GitHub combined status returned no status entries at check time; this is **not** evidence of a passing build or tests.
+- This reduces initial feed request volume, but it is not yet a measured MB saving and does not yet implement image resizing, video bitrate selection, no-preload enforcement across all screens, or background-request budgeting.
+
+### Next safe actions
+1. Enable leaked-password protection in the Supabase Auth dashboard.
+2. Add the two missing `post_tags` foreign-key indexes through a reviewed migration and verify with advisors.
+3. Review and optimize the 13 RLS policies without weakening authorization.
+4. Add feed pagination and inspect media delivery sizes; then measure actual mobile-data use on Android.
