@@ -294,3 +294,34 @@ Goal: make RS useful while consuming as little mobile data as reasonably possibl
 - Measure MB consumed per defined user journey and compare against a documented baseline; optimize regressions before release.
 - Ensure data-saving behavior does not bypass privacy, security, age restrictions, consent or required safety alerts.
 - Do not promise a fixed percentage of savings until independent repeatable measurements support it.
+
+## RS Emergency Anywhere — Multi-Network SOS
+Goal: make emergency help usable with the strongest communication options actually available to the device. This is planned; it must never promise delivery when the phone has no communication path.
+
+### Emergency experience
+- Provide a clearly visible SOS screen that can be opened without signing in again when a valid local emergency profile is available; avoid exposing private account data on the lock screen.
+- Let the user prepare trusted emergency contacts and a concise emergency message in advance.
+- On SOS activation, capture a fresh device location if GPS/location services are available, with timestamp and accuracy; if unavailable, clearly mark location unavailable or stale.
+- Queue the SOS event locally when offline and retry safely when connectivity returns; show **Queued — not sent** until a transport confirms submission.
+- Try available, permitted transports in a clear order: internet connection (Wi-Fi/mobile data), user-confirmed SMS through the device's supported cellular service, and supported native satellite SOS capability only where the device, carrier/service, region and operating system provide it.
+- If one transport fails, explain the failure and offer other available options. Never silently claim an alert or location was delivered.
+- Provide a low-data emergency text mode and avoid sending media unless the user explicitly chooses it.
+- Keep an event history showing what was attempted, which transport was used, delivery/confirmation status where available, and the location timestamp.
+- Keep emergency help and local emergency-number guidance accessible even if the RS account is locked by parental controls.
+
+### Hard technical limits and safety
+- An installed app, account, GPS receiver or offline queue cannot transmit a message by itself. If there is no cellular service, Wi-Fi, supported satellite SOS or other communication path, no remote person can receive a new alert or live location at that moment.
+- GPS may determine coordinates without internet on supported devices, but GPS alone cannot transmit those coordinates.
+- A SIM-less phone may use Wi-Fi or a supported native satellite emergency service, but RS cannot create cellular or satellite connectivity and cannot bypass carrier/device restrictions.
+- SMS requires supported cellular service and a valid sending capability; it is not a guaranteed no-network transport and may incur carrier charges.
+- Do not build covert tracking, silent emergency broadcasts, fake delivery confirmations or an always-on background location service.
+- Require clear user action and OS permissions; share only with selected trusted contacts or supported emergency services. Minimize location retention and protect recipient access.
+- For minors, use age-appropriate trusted-contact safeguards and transparent guardian arrangements where lawful; never make a child's live location public.
+- Clearly distinguish **SOS queued**, **attempted**, **sent**, and **confirmed received**. A transport's sent status is not proof that a person has read it or that help is dispatched.
+- Do not present RS as a replacement for official emergency services. Show the applicable local emergency number and device-native emergency SOS guidance where supported.
+
+### Release gates
+- Verify transport availability per device, OS version, carrier, region and permissions; never infer satellite support from GPS support.
+- Test airplane mode, no SIM, no data balance, Wi-Fi loss, weak signal, GPS unavailable, permission revocation, app force-stop/restart, battery saver, duplicate retries and expired queued alerts.
+- Validate server authorization, trusted-recipient access, rate limits, abuse prevention, location timestamp accuracy and data deletion.
+- Measure real-device delivery outcomes and publish limitations before enabling the feature broadly.
