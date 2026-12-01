@@ -219,3 +219,14 @@ Goal: let any RS user report a broken feature or app problem through an official
 - Test user isolation, owner/support role permissions, ticket status transitions, duplicate reports, upload failures, offline retry, notifications, deletion/retention and abuse/rate limits.
 - Do not claim that a report was delivered to the owner until the server confirms ticket creation and notification dispatch.
 - A feature is complete only after automated tests and real-device end-to-end tests pass.
+
+
+### Direct text chat with RS owner/support (no phone calls)
+- From **RS Support**, a user can start a text-only support conversation with the official RS owner/support team about an app problem.
+- The user can send messages and optional approved diagnostic attachments; the support team can reply in the same in-app thread.
+- This is an official support inbox, not access to the owner's personal account or private phone number. Do not expose personal phone numbers or require phone calls.
+- Show support availability/expected response guidance and preserve the ticket reference so the conversation is linked to the reported issue.
+- Users can mute/close a support conversation, report abusive support conduct and request escalation.
+- Restrict staff access by role, keep an audit trail, rate-limit messages and protect attachments. Staff must not initiate unsolicited private chats with minors; support conversations should be user-initiated, clearly labelled and visible in the support history.
+- Do not promise instant replies or 24/7 human availability unless actually staffed. The system should show when a reply is automated versus written by a human.
+- Enforce access server-side so only the reporting user and authorized support staff can read the thread; never expose support messages to other users.
