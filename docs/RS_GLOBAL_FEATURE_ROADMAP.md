@@ -116,3 +116,53 @@ Some screens are partial or UI-only. Monetization, payments, live video, product
 
 ## Definition of done
 A feature is complete only when its UI, backend, authorization/RLS, error states, accessibility, tests, migration, privacy behavior and real-device behavior have been checked. A design mockup, button, database table or queued build alone is not proof of completion.
+
+
+## Hard Privacy / Women's Safety Mode
+Goal: give women and any user who wants stronger privacy a clear, opt-in safety mode. This is a planned feature until implementation and testing are complete.
+
+### One-tap private profile
+- Account becomes private; new followers require approval.
+- Hide follower/following lists from non-approved viewers; let the account owner choose whether approved followers can see them.
+- Hide online/activity status, last active, read receipts and typing indicators.
+- Disable profile discovery by phone/email; do not expose phone, email, contacts, school/workplace or precise location publicly.
+- Search-engine indexing and public profile previews off by default.
+
+### Contact and message shield
+- Message requests from unknown accounts go to a separate requests inbox; user can disable them.
+- Optional allowlist: only followed/approved people can message, call, tag or mention.
+- Unknown group invitations require approval; block automatic group adds.
+- Filter abusive language, suspicious links, spam and repeated unwanted contact.
+- Restrict, mute, block and report directly from profile, post, comment and chat.
+- No read receipts or presence leakage when privacy mode is on.
+- Do not secretly expose private message contents to parents, contacts or administrators; safety review must follow clear policy and due process.
+
+### Photo, post and story protection
+- Default new posts/stories to followers-only while mode is enabled.
+- Story audience controls: Close Friends/custom list, hide story from selected accounts, and prevent resharing where supported.
+- Disable mentions/tags by strangers; require approval for tags and collab invites.
+- Remove public location tags and EXIF/location metadata from uploads where technically possible.
+- Warn before posting personal details, phone numbers, school/workplace or live location.
+- Screenshot/recording deterrence where platform APIs allow; clearly explain that another device can still photograph the screen.
+
+### Anti-harassment and account protection
+- Strong block controls, including block related/new accounts where supported, without claiming perfect identity matching.
+- Rate limits for follows, DMs, comments and repeated requests.
+- Login alerts, active-session list, remote sign-out, 2-step verification/passkeys where supported.
+- Impersonation reporting and account recovery protections.
+- Evidence-preserving report flow controlled by the user, with clear retention and deletion policy.
+- Emergency contact shortcut and optional trusted-contact check-in; location sharing off by default and time-limited if enabled.
+
+### Teen and guardian safeguards
+- Age-appropriate defaults and server-side enforcement for under-18 accounts.
+- Verified guardian tools must be transparent to the teen and must not enable covert reading of private chats.
+- Parent lock cannot block access to emergency help.
+- No public exact location, phone number or school details for minors.
+
+### Technical requirements / release gates
+- Enforce privacy on the server with Supabase RLS and secure RPC/Edge Functions; UI hiding alone is insufficient.
+- Audit profile, post, story, search, follower-list, messaging, tagging, notification and storage access paths.
+- Test cross-account access, blocked-user access, signed-media URL expiry, race conditions and reinstall/session recovery.
+- Add privacy-mode state and audit-safe preference changes; never trust client-supplied role, age or guardian claims.
+- Document limits: privacy mode cannot prevent screenshots using another device, copied content, or information already seen by an approved follower.
+- No feature is marked complete until migrations, RLS tests, automated tests and real-device checks pass.
