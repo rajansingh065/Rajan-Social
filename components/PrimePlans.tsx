@@ -56,25 +56,25 @@ export default function PrimePlans() {
       </View>
       <View style={styles.featuresBox}>
         <Text style={styles.featuresTitle}>Prime में आने वाली खास सुविधाएँ</Text>
-        <Text style={styles.featuresIntro}>ये सुविधाएँ तैयार और जाँच होने के बाद ही चालू होंगी। अभी इन्हें खरीदने या चालू होने का दावा नहीं किया जा रहा है।</Text>
+        <Text style={styles.featuresIntro}>हर सुविधा का अपना कम दाम रखा है। ये प्रस्तावित कीमतें हैं; सुविधा तैयार और सुरक्षित भुगतान चालू होने के बाद ही खरीदी जा सकेगी।</Text>
         {[
-          'प्रोफाइल के लिए खास थीम और रंग',
-          'Prime प्रोफाइल बैज',
-          'स्टोरी के लिए खास कवर डिजाइन',
-          'प्रोफाइल की विस्तृत पहुँच रिपोर्ट',
-          'पोस्ट ड्राफ्ट सुरक्षित रखना',
-          'पोस्ट और स्टोरी के लिए बेहतर प्रबंधन',
-          'चैट के अलग-अलग थीम',
-          'जरूरी चैट पिन करना',
-          'मैसेज के लिए अतिरिक्त रिएक्शन',
-          'सेव की गई पोस्ट के कस्टम कलेक्शन',
-          'प्रोफाइल पर अतिरिक्त सजावट विकल्प',
-          'स्टोरी के लिए अतिरिक्त लेआउट',
+          { name: 'प्रोफाइल के लिए खास थीम और रंग', price: 5 },
+          { name: 'Prime प्रोफाइल बैज', price: 10 },
+          { name: 'स्टोरी के लिए खास कवर डिजाइन', price: 5 },
+          { name: 'प्रोफाइल की विस्तृत पहुँच रिपोर्ट', price: 15 },
+          { name: 'पोस्ट ड्राफ्ट सुरक्षित रखना', price: 10 },
+          { name: 'पोस्ट और स्टोरी के लिए बेहतर प्रबंधन', price: 15 },
+          { name: 'चैट के अलग-अलग थीम', price: 5 },
+          { name: 'जरूरी चैट पिन करना', price: 5 },
+          { name: 'मैसेज के लिए अतिरिक्त रिएक्शन', price: 5 },
+          { name: 'सेव की गई पोस्ट के कस्टम कलेक्शन', price: 10 },
+          { name: 'प्रोफाइल पर अतिरिक्त सजावट विकल्प', price: 5 },
+          { name: 'स्टोरी के लिए अतिरिक्त लेआउट', price: 10 },
         ].map((feature, index) => (
-          <View key={feature} style={styles.featureRow}>
+          <View key={feature.name} style={styles.featureRow}>
             <Text style={styles.featureNumber}>{String(index + 1).padStart(2, '0')}</Text>
-            <Text style={styles.featureText}>{feature}</Text>
-            <Text style={styles.soon}>जल्द</Text>
+            <Text style={styles.featureText}>{feature.name}</Text>
+            <Text style={styles.featurePrice}>₹{feature.price}/माह</Text>
           </View>
         ))}
       </View>
@@ -108,6 +108,6 @@ const styles = StyleSheet.create({
   featureRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#302a40' },
   featureNumber: { color: '#9b82d0', fontSize: 10, fontWeight: '900', width: 26 },
   featureText: { color: '#e4def0', fontSize: 11, flex: 1 },
-  soon: { color: '#c4b5fd', fontSize: 9, fontWeight: '800' },
+  featurePrice: { color: '#f5d98b', fontSize: 10, fontWeight: '900', marginLeft: 6 },
   note: { color: '#aaa3bc', fontSize: 10, lineHeight: 15, marginTop: 12 },
 });
