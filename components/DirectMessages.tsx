@@ -311,7 +311,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
             <>
               <FlatList
                 data={messages}
-                ListHeaderComponent={loadingOlder ? <ActivityIndicator color="#a78bfa" /> : hasOlderMessages && messages.length ? <TouchableOpacity onPress={loadOlderMessages}><Text style={styles.link}>पुराने मैसेज लोड करें</Text></TouchableOpacity> : null}
+                ListHeaderComponent={loadingOlder ? <ActivityIndicator color="#a78bfa" /> : hasOlderMessages && messages.length ? <TouchableOpacity onPress={loadOlderMessages}><Text style={styles.link}>पुराने मैसेज लोड करें</Text></TouchableOpacity> : undefined}
                 keyExtractor={(item) => item.id}
                 style={styles.messageList}
                 ListEmptyComponent={<Text style={styles.hint}>अभी बातचीत शुरू करें।</Text>}
