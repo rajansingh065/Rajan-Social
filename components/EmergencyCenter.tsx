@@ -144,7 +144,7 @@ export default function EmergencyCenter({ userId }: { userId: string }) {
       {contacts.length === 0 ? <Text style={styles.note}>अभी कोई नंबर नहीं जोड़ा गया। नंबर इसी फोन में सेव होंगे।</Text> : contacts.map((item) => (
         <View key={item.phone} style={styles.contactRow}>
           <View style={{ flex: 1 }}><Text style={styles.contactName}>{item.name}</Text><Text style={styles.contactPhone}>{item.phone}</Text></View>
-          <TouchableOpacity onPress={() => Alert.alert('नंबर हटाएँ?', item.name + ' को Emergency Contacts से हटाएँ?', [{ text: 'रद्द करें', style: 'cancel' }, { text: 'हटाएँ', style: 'destructive', onPress: () => void persist(contacts.filter((contact) => contact.phone !== item.phone) }])}><Text style={styles.remove}>हटाएँ</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => Alert.alert('नंबर हटाएँ?', item.name + ' को Emergency Contacts से हटाएँ?', [{ text: 'रद्द करें', style: 'cancel' }, { text: 'हटाएँ', style: 'destructive', onPress: () => void persist(contacts.filter((contact) => contact.phone !== item.phone)) }])}><Text style={styles.remove}>हटाएँ</Text></TouchableOpacity>
         </View>
       ))}
       <Text style={styles.lastLocation}>आखिरी सेव लोकेशन: {lastLocation ? new Date(lastLocation.capturedAt).toLocaleString('hi-IN') : 'अभी उपलब्ध नहीं'}</Text>
