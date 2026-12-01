@@ -16,7 +16,13 @@
           "microphonePermission": false
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Rajan Social को Emergency Alert में आपकी वर्तमान लोकेशन जोड़ने के लिए अनुमति चाहिए।"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
