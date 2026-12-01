@@ -56,6 +56,7 @@ export default function HomeScreen() {
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [caption, setCaption] = useState('');
+  const [tagUsernames, setTagUsernames] = useState('');
   const [pickedImage, setPickedImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
