@@ -218,7 +218,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     if (error) { if (!silent) Alert.alert('मैसेज लोड नहीं हुए', error.message); }
     else {
       const rows = ((data ?? []) as Message[]).reverse();
-      setHasOlderMessages(rows.length === 100);
+      if (rows.length === 100) setHasOlderMessages(true);
       const unreadIds = readReceiptsEnabled
         ? rows.filter((message) => message.sender_id !== userId && !message.read_at).map((message) => message.id)
         : [];
