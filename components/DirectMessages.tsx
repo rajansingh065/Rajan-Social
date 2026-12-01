@@ -133,8 +133,8 @@ export default function DirectMessages({ userId }: { userId: string }) {
   }
 
   async function canMessage(person: Person) {
-    if (person.allow_messages_from === 'nobody') return false;
-    if (person.allow_messages_from === 'followers') {
+    if (person.allow_messages_from === 'none') return false;
+    if (person.allow_messages_from === 'following') {
       const { data, error } = await supabase.from('follows').select('follower_id')
         .eq('follower_id', userId).eq('following_id', person.id).maybeSingle();
       if (error) {
