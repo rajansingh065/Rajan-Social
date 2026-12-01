@@ -79,14 +79,14 @@ export default function StoriesBar({ userId }: { userId: string }) {
       const path = `${userId}/${Date.now()}.${ext}`;
       const { error: uploadError } = await supabase.storage.from('stories').upload(path, blob, { contentType: asset.mimeType ?? (asset.type === 'video' ? 'video/mp4' : 'image/jpeg'), upsert: false });
       if (uploadError) throw uploadError;
-      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const expiresAt = new Date(Date.now() + 26 * 60 * 60 * 1000).toISOString();
       const { error: insertError } = await supabase.from('stories').insert({ user_id: userId, media_url: path, media_type: asset.type === 'video' ? 'video' : 'image', expires_at: expiresAt });
       if (insertError) {
         await supabase.storage.from('stories').remove([path]);
         throw insertError;
       }
       await loadStories();
-      Alert.alert('स्टोरी लग गई', 'यह स्टोरी 24 घंटे बाद अपने-आप एक्सपायर होगी।');
+      Alert.alert('स्टोरी लग गई', 'यह स्टोरी 26 घंटे बाद अपने-आप एक्सपायर होगी।');
     } catch (error: any) {
       Alert.alert('स्टोरी अपलोड नहीं हुई', error?.message ?? 'कृपया फिर कोशिश करें।');
     } finally {
