@@ -503,6 +503,7 @@ export default function App() {
                   if (handsfreeRef.current) {
                     pauseForSpeechRef.current = true;
                     try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+                    pauseForSpeechRef.current = false;
                     scheduleHandsfreeRestart();
                   }
                 }}>
@@ -516,6 +517,7 @@ export default function App() {
                   if (handsfreeRef.current) {
                     pauseForSpeechRef.current = true;
                     try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+                    pauseForSpeechRef.current = false;
                     scheduleHandsfreeRestart();
                   }
                 }}>
