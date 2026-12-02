@@ -10,6 +10,7 @@ import {
 } from "expo-speech-recognition";
 import { StatusBar } from "expo-status-bar";
 import * as JarvisBackground from "jarvis-background";
+import { askJarvisAI, isJarvisAIConfigured } from "./src/ai/chatGateway";
 
 type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
 type InstalledApp = { name: string; packageName: string };
@@ -441,7 +442,31 @@ export default function App() {
     } else if (/(update|अपडेट)/i.test(q)) {
       reply = "मैंने अपडेट सिस्टम की स्थिति जाँची है। अभी JARVIS का EAS अपडेट प्रोजेक्ट और expo-updates बिल्ड कॉन्फ़िगर नहीं है। इसलिए असली अपडेट डाउनलोड नहीं कर सकता। पहले सुरक्षित रिलीज़ सेटअप और नया Android बिल्ड चाहिए।";
     } else {
-      reply = replyFor(text);
+      if (isJarvisAIConfigured()) {
+        const conversation = [
+          {
+            role: "system" as const,
+            content: `You are ${persona}, a helpful voice assistant inside the user's app. Reply naturally and clearly in the language the user used. Keep spoken answers concise unless more detail is requested. Never claim to have performed a phone action unless the app confirms it.`,
+          },
+          ...messages.slice(-10).map((item) => ({
+            role: item.from === "user" ? "user" as const : "assistant" as const,
+            content: item.text,
+          })),
+          { role: "user" as const, content: text },
+        ];
+        try {
+          reply = await askJarvisAI(conversation);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "AI_SERVICE_ERROR";
+          reply = reason === "AI_GATEWAY_AUTH_FAILED"
+            ? "AI सर्वर का सुरक्षित लॉगिन पूरा नहीं हुआ है।"
+            : reason === "AI_GATEWAY_NOT_CONFIGURED"
+              ? "AI सर्वर का पता अभी सेट नहीं है।"
+              : "AI सर्वर से जवाब नहीं मिला। इंटरनेट और सर्वर सेटिंग जाँचें।";
+        }
+      } else {
+        reply = replyFor(text);
+      }
     }
 
     addMessage("jarvis", reply);
