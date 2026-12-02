@@ -40,6 +40,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Check TypeScript types
+        run: npm run typecheck
+
       - name: Validate Expo app configuration
         run: npx expo config --type public
 
