@@ -10,7 +10,6 @@ import {
 } from "expo-speech-recognition";
 import { StatusBar } from "expo-status-bar";
 import * as JarvisBackground from "jarvis-background";
-import LiveAvatarStage from "./src/components/LiveAvatarStage";
 
 type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
 type InstalledApp = { name: string; packageName: string };
@@ -488,7 +487,14 @@ export default function App() {
           </View>
           <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>{handsfreeEnabled ? "HANDS-FREE" : "READY"}</Text></View>
         </View>
-        <LiveAvatarStage active={listening || handsfreeEnabled} assistantName={assistantName} />
+        <View style={styles.personaPicker}>
+          {(["JARVIS", "SIMRAN"] as const).map((name) => (
+            <TouchableOpacity key={name} accessibilityRole="button" style={[styles.personaButton, assistantName === name && styles.personaButtonActive]} onPress={() => setAssistantName(name)}>
+              <Text style={[styles.personaButtonText, assistantName === name && styles.personaButtonTextActive]}>{name}</Text>
+              <Text style={styles.personaSubtext}>{assistantName === name ? "चुना गया" : "बात करने के लिए चुनें"}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.orbWrap}>
