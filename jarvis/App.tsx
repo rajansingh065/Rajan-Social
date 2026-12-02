@@ -326,7 +326,19 @@ export default function App() {
     } else if (/(browser|chrome|इंटरनेट)/i.test(q) && /(खोल|open)/i.test(q)) {
       const ok = await openTarget("https://www.google.com");
       reply = ok ? "ब्राउज़र खोल दिया है।" : "ब्राउज़र नहीं खुल सका।";
-    } else if (wantsOpenApp) {\n      const cleaned = normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|application|app|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the|app)/gi, " "));\n      const match = installedApps.find((item) => normalizedAppText(item.name) === cleaned)\n        ?? installedApps.find((item) => { const name = normalizedAppText(item.name); return name.length >= 3 && (cleaned.includes(name) || name.includes(cleaned)); });\n      if (match) {\n        try {\n          const opened = JarvisBackground.openApp(match.packageName);\n          reply = opened ? match.name + " खोल रहा हूँ।" : match.name + " इस फ़ोन पर नहीं खुल सका।";\n        } catch { reply = match.name + " खोलने में समस्या आई।"; }\n      } else {\n        reply = installedApps.length ? "यह ऐप सूची में नहीं मिला। ऐप का नाम थोड़ा साफ़ बोलें या सही नाम टाइप करें।" : "फोन के ऐप अभी लोड नहीं हुए। ऐप सूची फिर से लोड करके कोशिश करें।";\n      }\n    } else if (/(update|अपडेट)/i.test(q)) {
+    } else if (wantsOpenApp) {
+      const cleaned = normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|application|app|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the|app)/gi, " "));
+      const match = installedApps.find((item) => normalizedAppText(item.name) === cleaned)
+        ?? installedApps.find((item) => { const name = normalizedAppText(item.name); return name.length >= 3 && (cleaned.includes(name) || name.includes(cleaned)); });
+      if (match) {
+        try {
+          const opened = JarvisBackground.openApp(match.packageName);
+          reply = opened ? match.name + " खोल रहा हूँ।" : match.name + " इस फ़ोन पर नहीं खुल सका।";
+        } catch { reply = match.name + " खोलने में समस्या आई।"; }
+      } else {
+        reply = installedApps.length ? "यह ऐप सूची में नहीं मिला। ऐप का नाम थोड़ा साफ़ बोलें या सही नाम टाइप करें।" : "फोन के ऐप अभी लोड नहीं हुए। ऐप सूची फिर से लोड करके कोशिश करें।";
+      }
+    } else if (/(update|अपडेट)/i.test(q)) {
       reply = "मैंने अपडेट सिस्टम की स्थिति जाँची है। अभी JARVIS का EAS अपडेट प्रोजेक्ट और expo-updates बिल्ड कॉन्फ़िगर नहीं है। इसलिए असली अपडेट डाउनलोड नहीं कर सकता। पहले सुरक्षित रिलीज़ सेटअप और नया Android बिल्ड चाहिए।";
     } else {
       reply = replyFor(text);
