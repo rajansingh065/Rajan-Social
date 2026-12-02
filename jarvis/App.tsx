@@ -14,10 +14,13 @@ type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
 
 const LANGUAGE_OPTIONS = [
   { label: "हिंदी", tag: "hi-IN" }, { label: "English", tag: "en-US" },
-  { label: "मराठी", tag: "mr-IN" }, { label: "বাংলা", tag: "bn-IN" },
-  { label: "தமிழ்", tag: "ta-IN" }, { label: "తెలుగు", tag: "te-IN" },
-  { label: "ગુજરાતી", tag: "gu-IN" }, { label: "ਪੰਜਾਬੀ", tag: "pa-IN" },
-  { label: "اردو", tag: "ur-PK" }
+  { label: "भोजपुरी", tag: "bho-IN" }, { label: "मैथिली", tag: "mai-IN" },
+  { label: "मगही", tag: "mag-IN" }, { label: "अंगिका", tag: "anp-IN" },
+  { label: "बज्जिका", tag: "bjj-IN" }, { label: "सुरजापुरी", tag: "sjp-IN" },
+  { label: "उर्दू", tag: "ur-IN" }, { label: "मराठी", tag: "mr-IN" },
+  { label: "বাংলা", tag: "bn-IN" }, { label: "தமிழ்", tag: "ta-IN" },
+  { label: "తెలుగు", tag: "te-IN" }, { label: "ગુજરાતી", tag: "gu-IN" },
+  { label: "ਪੰਜਾਬੀ", tag: "pa-IN" }
 ];
 
 export default function App() {
