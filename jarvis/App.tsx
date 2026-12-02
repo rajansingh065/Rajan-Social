@@ -164,7 +164,7 @@ export default function App() {
     const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
 
     if (searchMatch?.[1]?.trim()) {
-      const query = searchMatch[1].trim();
+      const query = searchMatch[1].trim().replace(/\\s*(?:खोजो|सर्च करो|search करो)$/i, "");
       const ok = await openTarget("https://www.google.com/search?q=" + encodeURIComponent(query));
       reply = ok ? "मैंने Google पर आपका सवाल खोल दिया है।" : "Google खोज नहीं खुल सकी। इंटरनेट कनेक्शन जाँचें।";
     } else if (callMatch?.[1]) {
@@ -342,6 +342,10 @@ export default function App() {
           <View style={styles.note}>
             <Text style={styles.noteTitle}>अभी की स्थिति</Text>
             <Text style={styles.noteText}>हिंदी आवाज़ और टेक्स्ट इंटरफ़ेस तैयार किया जा रहा है। AI जवाब के लिए सुरक्षित सर्वर कनेक्शन और असली फ़ोन पर परीक्षण बाकी है। फोन के काम Android की अनुमति और पुष्टि से ही होंगे।</Text>
+          </View>
+          <View style={styles.note}>
+            <Text style={styles.noteTitle}>आवाज़ से कमांड के उदाहरण</Text>
+            <Text style={styles.noteText}>पहले माइक्रोफ़ोन दबाएँ, फिर बोलें: “Hey Jarvis, YouTube खोलो”, “Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ”, “आज की तारीख बताओ”, “कॉल 98XXXXXXXX” या “अपडेट चेक करो”। कॉल और SMS के लिए आपकी पुष्टि जरूरी होगी।</Text>
           </View>
         </ScrollView>
 
