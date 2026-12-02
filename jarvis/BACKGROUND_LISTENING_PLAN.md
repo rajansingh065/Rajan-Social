@@ -5,7 +5,10 @@ Make JARVIS/SIMRAN capable of optional, transparent wake-word listening while th
 
 ## Current verified state
 - The React Native app has a user-enabled foreground speech-recognition loop.
-- `app.json` now declares `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, and `POST_NOTIFICATIONS` in addition to `RECORD_AUDIO`. These are manifest permission declarations only; the service component, notification channel/action, runtime notification permission flow, and real-device checks remain pending.
+- Added a local Android Expo module at `modules/jarvis-background` with a microphone-type foreground service, an ongoing notification, and a notification Stop action. The service is started only after the user presses Hands-free in the visible app and grants microphone permission; Android 13+ also requires notification permission.
+- The app now starts/stops that service alongside the speech recognizer and listens for the notification Stop event. This keeps Android's foreground-service lifecycle explicit; it does not yet prove the speech recognizer survives lock screen on a real phone.
+- Added `plugins/withJarvisMicService.js` to declare the service with `android:foregroundServiceType="microphone"` during Expo prebuild.
+- `app.json` now declares `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, and `POST_NOTIFICATIONS` in addition to `RECORD_AUDIO`. These are manifest permission declarations; the service component, notification channel/action, and Android 13+ runtime notification permission flow have now been added in source. The generated manifest and runtime behavior still require a native build and device verification.
 - The Android 14+ automatic-language detection path explicitly selects `com.google.android.as`, as required by the `expo-speech-recognition` language-detection documentation. This is intentionally different from the config plugin's package-visibility entry `com.google.android.googlequicksearchbox`; those two package settings serve different purposes. This configuration is not device-tested yet.
 - It stops recognition before processing a command and speaking a reply, then attempts to restart.
 - This is not a background service and is not verified to survive screen lock, app backgrounding, process reclaim, or OEM battery management.
@@ -43,9 +46,16 @@ Make JARVIS/SIMRAN capable of optional, transparent wake-word listening while th
 - Document OEM battery-management settings as device-specific troubleshooting only; never promise identical behavior on every phone.
 - Rebuild and test the native app after changing native code or config plugins.
 
+## Current implementation status (source only; not device-verified)
+- Native module: `modules/jarvis-background/android/src/main/java/expo/modules/jarvisbackground/JarvisMicService.kt`.
+- JS/native bridge: `modules/jarvis-background/android/src/main/java/expo/modules/jarvisbackground/JarvisBackgroundModule.kt` and `src/`.
+- Manifest config plugin: `plugins/withJarvisMicService.js`, registered in `app.json`.
+- The notification Stop action sends a native event to JS; JS stops the speech recognizer and clears the Hands-free UI state.
+- No APK has been built from these latest native changes. No lock-screen test is claimed. OEM power management can still interrupt recognition.
+
 ## Completion checklist
-- [ ] Native foreground service implemented and declared correctly.
-- [ ] Runtime permissions and visible notification verified.
+- [ ] Native foreground service implementation and generated manifest verified by a successful Android prebuild/build.
+- [ ] Runtime permissions and visible notification verified on device.
 - [ ] Speech recognizer demonstrably continues with screen locked.
 - [ ] Notification Stop and in-app Stop both stop microphone use.
 - [ ] No restart after explicit Stop.
