@@ -36,6 +36,9 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
 
     const input = await req.json();
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return json({ error: "Invalid notification details" }, 400);
+    }
     const recipientId = input?.recipient_id;
     const kind = input?.kind;
     const entityId = input?.entity_id;
@@ -109,7 +112,8 @@ Deno.serve(async (req: Request) => {
         .eq("id", notification.id).is("push_sent_at", null);
     }
     return json({ sent, invalid_tokens_removed: invalidTokenIds.length });
-  } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected server error" }, 500);
+  } catch {
+    // Do not expose internal exception details or server configuration to the mobile client.
+    return json({ error: "Unexpected server error" }, 500);
   }
 });
