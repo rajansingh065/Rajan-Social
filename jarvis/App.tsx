@@ -309,6 +309,11 @@ export default function App() {
     if (appListRequest) {
       const names = installedApps.slice(0, 35).map((item) => item.name);
       reply = installedApps.length ? "आपके फ़ोन में " + installedApps.length + " ऐप मिले। कुछ ऐप: " + names.join(", ") + (installedApps.length > 35 ? " और भी हैं।" : "") : "ऐप की सूची अभी नहीं मिल पाई। ऐप दोबारा लोड करके कोशिश करें।";
+    } else if (exactInstalledApp) {
+      try {
+        const opened = JarvisBackground.openApp(exactInstalledApp.packageName);
+        reply = opened ? exactInstalledApp.name + " खोल रहा हूँ।" : exactInstalledApp.name + " इस फ़ोन पर नहीं खुल सका।";
+      } catch { reply = exactInstalledApp.name + " खोलने में समस्या आई।" }
     } else if (searchMatch?.[1]?.trim()) {
       const query = searchMatch[1].trim().replace(/\s*(?:खोजो|सर्च करो|search करो)$/i, "");
       const ok = await openTarget("https://www.google.com/search?q=" + encodeURIComponent(query));
@@ -327,11 +332,6 @@ export default function App() {
         { text: "रद्द करें", style: "cancel" },
         { text: "SMS खोलें", onPress: () => { void openTarget("sms:" + number); } }
       ]);
-    } else if (exactInstalledApp) {
-      try {
-        const opened = JarvisBackground.openApp(exactInstalledApp.packageName);
-        reply = opened ? exactInstalledApp.name + " खोल रहा हूँ।" : exactInstalledApp.name + " इस फ़ोन पर नहीं खुल सका।";
-      } catch { reply = exactInstalledApp.name + " खोलने में समस्या आई।" }
     } else if (/(youtube|यूट्यूब)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
       const ok = await openTarget("https://www.youtube.com");
       reply = ok ? "YouTube खोल दिया है।" : "YouTube नहीं खुल सका।";
