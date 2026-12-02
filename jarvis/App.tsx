@@ -93,6 +93,7 @@ export default function App() {
       } catch {
         handsfreeRef.current = false;
         setHandsfreeEnabled(false);
+        try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
         Alert.alert("Hands-free बंद", "आवाज़ पहचान दोबारा शुरू नहीं हो सकी। माइक्रोफ़ोन अनुमति और आवाज़ सेवा जाँचें।");
       }
     }, 700);
@@ -147,6 +148,7 @@ export default function App() {
       pauseForSpeechRef.current = false;
       if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
       restartTimerRef.current = null;
+      try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
     }
     Alert.alert("माइक्रोफ़ोन", event.message || "आवाज़ पहचानने में समस्या आई।");
   });
