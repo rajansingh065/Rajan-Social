@@ -20,6 +20,7 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
+  const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("JARVIS");
 
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => setListening(false));
@@ -33,15 +34,34 @@ export default function App() {
   });
 
   useEffect(() => {
-    if (heard.trim()) {
-      setDraft(heard);
-      setHeard("");
+    const transcript = heard.trim();
+    if (!transcript) return;
+    setHeard("");
+    const simranWakeWord = /^(?:hey\\s+)?(?:simran|सिमरन)(?=$|[\\s,!.:-])/i;
+    const jarvisWakeWord = /^(?:hey\\s+)?(?:jarvis|जार्विस|जारविस)(?=$|[\\s,!.:-])/i;
+    const selectedName: "JARVIS" | "SIMRAN" | null = simranWakeWord.test(transcript)
+      ? "SIMRAN"
+      : jarvisWakeWord.test(transcript) ? "JARVIS" : null;
+    if (!selectedName) {
+      setDraft(transcript);
+      return;
     }
+    setAssistantName(selectedName);
+    const command = transcript.replace(selectedName === "SIMRAN" ? simranWakeWord : jarvisWakeWord, "").trim();
+    if (!command) {
+      const greeting = selectedName === "SIMRAN" ? "जी, मैं सिमरन हूँ। बताइए, मैं सुन रही हूँ।" : "जी, मैं Jarvis हूँ। बताइए, मैं सुन रहा हूँ।";
+      addMessage("jarvis", greeting);
+      speak(greeting, selectedName);
+      return;
+    }
+    void send(command, selectedName);
   }, [heard]);
 
-  const speak = (text: string) => {
+  const speak = (text: string, persona: "JARVIS" | "SIMRAN" = assistantName) => {
     Speech.stop();
-    Speech.speak(text, { language: "hi-IN", rate: 0.92, pitch: 1.0 });
+    // Android uses its installed Hindi TTS voice; pitch gives the two personas
+    // distinct lower (Jarvis) and higher (Simran) voice styles.
+    Speech.speak(text, { language: "hi-IN", rate: persona === "SIMRAN" ? 0.98 : 0.92, pitch: persona === "SIMRAN" ? 1.22 : 0.82 });
   };
 
   const addMessage = (from: "jarvis" | "user", text: string) => {
@@ -57,7 +77,7 @@ export default function App() {
     return "आपकी बात समझी। अभी AI सर्वर कनेक्ट नहीं है, इसलिए सामान्य चैट सीमित है। सेटिंग्स में सुरक्षित AI सर्वर जोड़ने के बाद मैं बेहतर जवाब दे पाऊँगा।";
   };
 
-  const send = async (value = draft) => {
+  const send = async (value = draft, persona: "JARVIS" | "SIMRAN" = assistantName) => {
     const text = value.trim();
     if (!text || busy) return;
     setDraft("");
@@ -65,7 +85,7 @@ export default function App() {
     setBusy(true);
     const reply = replyFor(text);
     addMessage("jarvis", reply);
-    speak(reply);
+    speak(reply, persona);
     setBusy(false);
   };
 
@@ -135,7 +155,7 @@ export default function App() {
             <View style={[styles.orbOuter, listening && styles.orbActive]}>
               <View style={styles.orbInner}>
                 <Text style={styles.orbIcon}>{listening ? "◉" : "✦"}</Text>
-                <Text style={styles.orbLabel}>{listening ? "सुन रहा हूँ…" : "JARVIS"}</Text>
+                <Text style={styles.orbLabel}>{listening ? "सुन रहा हूँ…" : assistantName}</Text>
               </View>
             </View>
             <Text style={styles.hint}>{listening ? "अपनी बात बोलिए" : "माइक्रोफ़ोन दबाकर बोलें"}</Text>
@@ -143,11 +163,11 @@ export default function App() {
 
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>बातचीत</Text>
-            <Text style={styles.sectionMeta}>HINDI • VOICE + TEXT</Text>
+            <Text style={styles.sectionMeta}>JARVIS = LOW PITCH • SIMRAN = HIGH PITCH</Text>
           </View>
           {messages.map((m) => (
             <View key={m.id} style={[styles.bubble, m.from === "user" ? styles.userBubble : styles.jarvisBubble]}>
-              <Text style={styles.bubbleLabel}>{m.from === "user" ? "आप" : "JARVIS"}</Text>
+              <Text style={styles.bubbleLabel}>{m.from === "user" ? "आप" : assistantName}</Text>
               <Text style={styles.bubbleText}>{m.text}</Text>
             </View>
           ))}
@@ -181,7 +201,7 @@ export default function App() {
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder="JARVIS से कुछ पूछें…"
+            placeholder="Jarvis या Simran बोलकर बुलाएँ…"
             placeholderTextColor="#7890A9"
             style={styles.input}
             multiline
