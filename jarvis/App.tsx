@@ -39,7 +39,9 @@ export default function App() {
   const detectedLanguageRef = useRef("hi-IN");
   const [detectedLanguage, setDetectedLanguage] = useState("hi-IN");
   const [selectedLanguage, setSelectedLanguage] = useState("hi-IN");
+  const selectedLanguageRef = useRef("hi-IN");
   const [autoLanguage, setAutoLanguage] = useState(Platform.OS === "android" && Number(Platform.Version) >= 34);
+  const autoLanguageRef = useRef(Platform.OS === "android" && Number(Platform.Version) >= 34);
   const [handsfreeEnabled, setHandsfreeEnabled] = useState(false);
   const handsfreeRef = useRef(false);
   const pauseForSpeechRef = useRef(false);
@@ -80,8 +82,8 @@ export default function App() {
   }, []);
 
   const startRecognitionSession = () => {
-    const startingLocale = selectedLanguage || "hi-IN";
-    const supportsAutoDetect = Platform.OS === "android" && Number(Platform.Version) >= 34 && autoLanguage;
+    const startingLocale = selectedLanguageRef.current || "hi-IN";
+    const supportsAutoDetect = Platform.OS === "android" && Number(Platform.Version) >= 34 && autoLanguageRef.current;
     if (supportsAutoDetect) {
       ExpoSpeechRecognitionModule.start({
         interimResults: false,
@@ -174,6 +176,7 @@ export default function App() {
     if (locale && (event.confidence ?? 0) >= 0.5) {
       detectedLanguageRef.current = locale;
       setDetectedLanguage(locale);
+      selectedLanguageRef.current = locale;
       setSelectedLanguage(locale);
     }
   });
@@ -491,16 +494,31 @@ export default function App() {
             <View style={styles.languagePicker}>
               {LANGUAGE_OPTIONS.map((item) => (
                 <TouchableOpacity key={`${item.label}-${item.tag}`} style={[styles.languageChip, selectedLanguage === item.tag && styles.languageChipActive]} onPress={() => {
+                  selectedLanguageRef.current = item.tag;
+                  autoLanguageRef.current = false;
                   setSelectedLanguage(item.tag);
                   detectedLanguageRef.current = item.tag;
                   setDetectedLanguage(item.tag);
                   setAutoLanguage(false);
+                  if (handsfreeRef.current) {
+                    pauseForSpeechRef.current = true;
+                    try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+                    scheduleHandsfreeRestart();
+                  }
                 }}>
                   <Text style={[styles.languageChipText, selectedLanguage === item.tag && styles.languageChipTextActive]}>{item.label}</Text>
                 </TouchableOpacity>
               ))}
               {Platform.OS === "android" && Number(Platform.Version) >= 34 ? (
-                <TouchableOpacity style={[styles.languageChip, autoLanguage && styles.languageChipActive]} onPress={() => setAutoLanguage(true)}>
+                <TouchableOpacity style={[styles.languageChip, autoLanguage && styles.languageChipActive]} onPress={() => {
+                  autoLanguageRef.current = true;
+                  setAutoLanguage(true);
+                  if (handsfreeRef.current) {
+                    pauseForSpeechRef.current = true;
+                    try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+                    scheduleHandsfreeRestart();
+                  }
+                }}>
                   <Text style={[styles.languageChipText, autoLanguage && styles.languageChipTextActive]}>Auto</Text>
                 </TouchableOpacity>
               ) : null}
