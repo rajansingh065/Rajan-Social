@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
@@ -51,6 +52,32 @@ class JarvisBackgroundModule : Module() {
     Function("stop") {
       val context = requireNotNull(appContext.reactContext)
       context.stopService(Intent(context, JarvisMicService::class.java))
+    }
+
+    Function("getLaunchableApps") {
+      val context = requireNotNull(appContext.reactContext)
+      val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+      @Suppress("DEPRECATION")
+      val activities = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+      activities
+        .filter { it.activityInfo?.packageName != context.packageName }
+        .distinctBy { it.activityInfo.packageName }
+        .map { info ->
+          mapOf(
+            "name" to info.loadLabel(context.packageManager).toString(),
+            "packageName" to info.activityInfo.packageName
+          )
+        }
+        .sortedBy { (it["name"] as String).lowercase() }
+    }
+
+    Function("openApp") { packageName: String ->
+      val context = requireNotNull(appContext.reactContext)
+      val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+        ?: return@Function false
+      launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      context.startActivity(launchIntent)
+      true
     }
   }
 }
