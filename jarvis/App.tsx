@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert, Linking, SafeAreaView, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View, KeyboardAvoidingView, Platform
@@ -21,16 +21,15 @@ export default function App() {
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
   const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("JARVIS");
-  const [personaVoices, setPersonaVoices] = useState<{ male?: string; female?: string }>({});
+  const [personaVoices, setPersonaVoices] = useState<Speech.Voice[]>([]);
+  const detectedLanguageRef = useRef("hi-IN");
+  const [detectedLanguage, setDetectedLanguage] = useState("hi-IN");
 
   useEffect(() => {
     let active = true;
     Speech.getAvailableVoicesAsync().then((voices) => {
       if (!active) return;
-      const hindiVoices = voices.filter((voice) => voice.language?.toLowerCase().startsWith("hi"));
-      const male = hindiVoices.find((voice) => /male/i.test(voice.identifier + " " + voice.name));
-      const female = hindiVoices.find((voice) => /female/i.test(voice.identifier + " " + voice.name));
-      setPersonaVoices({ male: male?.identifier, female: female?.identifier });
+      setPersonaVoices(voices);
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -41,6 +40,14 @@ export default function App() {
     setListening(false);
     Alert.alert("माइक्रोफ़ोन", event.message || "आवाज़ पहचानने में समस्या आई।");
   });
+  useSpeechRecognitionEvent("languagedetection", (event) => {
+    const locale = event.detectedLanguage?.trim();
+    if (locale && (event.confidence ?? 0) >= 0.5) {
+      detectedLanguageRef.current = locale;
+      setDetectedLanguage(locale);
+    }
+  });
+
   useSpeechRecognitionEvent("result", (event) => {
     const text = event.results?.[0]?.transcript ?? "";
     if (text) setHeard(text);
@@ -72,17 +79,17 @@ export default function App() {
 
   const speak = (text: string, persona: "JARVIS" | "SIMRAN" = assistantName) => {
     Speech.stop();
-    // Android uses its installed Hindi TTS voice; pitch gives the two personas
-    // distinct lower (Jarvis) and higher (Simran) voice styles.
-    const voice = persona === "SIMRAN" ? personaVoices.female : personaVoices.male;
-    // Warm, courteous call-centre style: slightly slower delivery and a natural,
-    // moderate pitch. The installed Hindi system voice still determines timbre.
+    const language = (detectedLanguageRef.current || "hi-IN").replace("_", "-");
+    const prefix = language.split("-")[0].toLowerCase();
+    const matching = personaVoices.filter((v) => v.language?.toLowerCase().startsWith(prefix));
+    const gender = persona === "SIMRAN" ? /female|woman/i : /male|man/i;
+    const voice = matching.find((v) => gender.test(v.identifier + " " + v.name)) ?? matching[0];
     Speech.speak(text, {
-      language: "hi-IN",
+      language,
       rate: persona === "SIMRAN" ? 0.92 : 0.90,
       pitch: persona === "SIMRAN" ? 1.08 : 0.96,
       volume: 1.0,
-      ...(voice ? { voice } : {})
+      ...(voice?.identifier ? { voice: voice.identifier } : {})
     });
   };
 
@@ -119,7 +126,21 @@ export default function App() {
         return;
       }
       setHeard("");
-      ExpoSpeechRecognitionModule.start({ lang: "hi-IN", interimResults: false, continuous: false });
+      detectedLanguageRef.current = "hi-IN";
+      setDetectedLanguage("hi-IN");
+      if (Platform.OS === "android" && Number(Platform.Version) >= 34) {
+        ExpoSpeechRecognitionModule.start({
+          interimResults: false,
+          continuous: false,
+          androidRecognitionServicePackage: "com.google.android.as",
+          androidIntentOptions: {
+            EXTRA_ENABLE_LANGUAGE_DETECTION: true,
+            EXTRA_ENABLE_LANGUAGE_SWITCH: true
+          }
+        });
+      } else {
+        ExpoSpeechRecognitionModule.start({ lang: "hi-IN", interimResults: false, continuous: false });
+      }
     } catch {
       Alert.alert("आवाज़ सुविधा", "इस डिवाइस पर स्पीच रिकग्निशन उपलब्ध नहीं है।");
     }
@@ -181,6 +202,7 @@ export default function App() {
               </View>
             </View>
             <Text style={styles.hint}>{listening ? "अपनी बात बोलिए" : "माइक्रोफ़ोन दबाकर बोलें"}</Text>
+            <Text style={styles.languageHint}>भाषा: {detectedLanguage.toUpperCase()}</Text>
           </View>
 
           <View style={styles.sectionHead}>
@@ -257,6 +279,7 @@ const styles = StyleSheet.create({
   orbIcon: { color: "#72DFFF", fontSize: 35 },
   orbLabel: { color: "#D9F6FF", fontSize: 13, fontWeight: "800", letterSpacing: 3, marginTop: 5 },
   hint: { color: "#75A9C9", fontSize: 12, marginTop: 13 },
+  languageHint: { color: "#4F91B7", fontSize: 10, marginTop: 5, letterSpacing: 1 },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, marginBottom: 10 },
   sectionTitle: { color: "#DDF3FF", fontSize: 15, fontWeight: "800", marginTop: 12, marginBottom: 10 },
   sectionMeta: { color: "#4D7798", fontSize: 9, letterSpacing: 1 },
