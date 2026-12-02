@@ -7,12 +7,17 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 - A manual language selector for Hindi, English, Bhojpuri, Maithili, Magahi, Angika, Bajjika (Hindi speech-recognition fallback), Surjapuri, Urdu, Nepali, Marathi, Bengali, Tamil, Telugu, Gujarati, and Punjabi. On Android 13 and below, the selected language is sent to the installed speech-recognition service, but recognition and speech output depend on that device's installed language packs. Bajjika currently uses Hindi as a fallback because a stable speech locale is not available in this prototype. Android 14+ can optionally detect and switch spoken languages when Google on-device speech service and the relevant downloaded language models are available.
 - Both wake names are accepted at the start of a spoken phrase: “Jarvis/जार्विस” selects a lower-pitch voice style; “Simran/सिमरन” selects a higher-pitch voice style.
 - Text-to-speech uses a matching installed voice for the detected language where available, while retaining separate Jarvis/Simran pitch styles.
-- Web search handoff.
-- Shortcuts for YouTube and WhatsApp.
-- Call and SMS handoff through Android's own dialer/messaging apps; the user confirms and sends manually.
+- Voice/text commands for opening YouTube, WhatsApp, Google, and Google Maps; Maps commands can include a destination.
+- Voice/text Google search handoff (for example, “Google पर मौसम खोजो”).
+- Local device date and time replies.
+- Call and SMS handoff through Android's own dialer/messaging apps; the user confirms and sends manually. JARVIS does not silently place calls or send messages.
+- Update-status command explains whether the dedicated EAS update configuration is ready.
 
 ## Not complete yet
-- General control of every Android setting or installed app is not supported.
+- General control of every Android setting or installed app is not supported; only the explicitly implemented intents work.
+- “Hey Jarvis” / “Hey Simran” wake-name detection works only after the user taps the microphone. Always-on background hotword listening is not implemented.
+- A production AI conversation backend is not connected; open-ended answers remain limited to local built-in replies.
+- The dedicated EAS project, expo-updates dependency/configuration, release channels, signed Android build, and in-app OTA update flow are not configured yet.
 - Device testing, Android build signing, and a production APK are still pending.
 - Automatic speech-language detection requires Android 14+, the `com.google.android.as` service, and downloaded language models. Android 11–13 use the manual language selector instead of automatic detection. TTS requires a matching voice installed on the phone; if none is installed, Android may use its default voice.
 - A real AI model/backend is still not connected. The selector, speech/TTS locale routing, and a few built-in localized status replies are in place; full free-form conversation in every language still requires a multilingual AI backend.
