@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
@@ -57,8 +56,7 @@ class JarvisBackgroundModule : Module() {
     Function("getLaunchableApps") {
       val context = requireNotNull(appContext.reactContext)
       val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-      @Suppress("DEPRECATION")
-      val activities = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+      val activities = context.packageManager.queryIntentActivities(intent, 0)
       activities
         .filter { it.activityInfo?.packageName != context.packageName }
         .distinctBy { it.activityInfo.packageName }
