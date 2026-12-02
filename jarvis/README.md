@@ -6,7 +6,7 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 - Text chat with language-aware built-in status replies for the currently listed languages.
 - A manual language selector for Hindi, English, Bhojpuri, Maithili, Magahi, Angika, Bajjika (Hindi speech-recognition fallback), Surjapuri, Urdu, Nepali, Marathi, Bengali, Tamil, Telugu, Gujarati, and Punjabi. On Android 13 and below, the selected language is sent to the installed speech-recognition service, but recognition and speech output depend on that device's installed language packs. Bajjika currently uses Hindi as a fallback because a stable speech locale is not available in this prototype. Android 14+ can optionally detect and switch spoken languages when Google on-device speech service and the relevant downloaded language models are available.
 - Both wake names are accepted at the start of a spoken phrase: “Jarvis/जार्विस” selects a lower-pitch voice style; “Simran/सिमरन” selects a higher-pitch voice style.
-- Hands-free foreground session: tap the microphone once to enable listening, then speak “Hey Jarvis” or “Hey Simran” before each command; the app restarts short recognition sessions and pauses while speaking its reply.
+- Hands-free foreground session: tap the microphone once to enable listening, then speak “Hey Jarvis” or “Hey Simran” before each command; the recognizer now uses its continuous-listening mode and is stopped before command handling/TTS, then restarted after the reply. Android 11–12 use long silence thresholds; Android 13+ uses the package's continuous audio-source path.
 - Text-to-speech uses a matching installed voice for the detected language where available, while retaining separate Jarvis/Simran pitch styles.
 - Voice/text commands for opening YouTube, WhatsApp, Google, and Google Maps; Maps commands can include a destination.
 - Voice/text Google search handoff (for example, “Google पर मौसम खोजो”).
@@ -16,7 +16,7 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 
 ## Not complete yet
 - General control of every Android setting or installed app is not supported; only the explicitly implemented intents work.
-- Hands-free listening is foreground-only and requires the user to enable it once after granting microphone permission. It is not a system-level always-on hotword service: Android 11 may stop recognition when the app is backgrounded, the screen is locked, or the OS reclaims the microphone. The app does not secretly listen in the background.
+- Hands-free listening is foreground-only and requires the user to enable it once after granting microphone permission. It is not a system-level always-on hotword service: Android may stop recognition when the app is backgrounded, the screen is locked, or the OS reclaims the microphone. Continuous listening can use extra battery. The app does not secretly listen in the background.
 - A production AI conversation backend is not connected; open-ended answers remain limited to local built-in replies.
 - The dedicated EAS project, expo-updates dependency/configuration, release channels, signed Android build, and in-app OTA update flow are not configured yet.
 - Device testing, Android build signing, and a production APK are still pending.
