@@ -288,9 +288,14 @@ export default function DirectMessages({ userId }: { userId: string }) {
       const contentType = asset.mimeType || (mediaType === 'video' ? 'video/mp4' : 'image/jpeg');
       const { error: uploadError } = await supabase.storage.from('chat-media').upload(objectPath, blob, { contentType, upsert: false });
       if (uploadError) throw uploadError;
-      const { error: messageError } = await supabase.from('messages').insert({ conversation_id: conversationId, sender_id: userId, body: '', media_type: mediaType, media_url: objectPath });
-      if (messageError) { await supabase.storage.from('chat-media').remove([objectPath]); throw messageError; }
-      void sendSocialPush(activePerson.id, 'message', conversationId);
+      const { data: sentMediaMessage, error: messageError } = await supabase.from('messages')
+        .insert({ conversation_id: conversationId, sender_id: userId, body: '', media_type: mediaType, media_url: objectPath })
+        .select('id').single();
+      if (messageError || !sentMediaMessage) {
+        await supabase.storage.from('chat-media').remove([objectPath]);
+        throw messageError ?? new Error('मैसेज सेव नहीं हुआ।');
+      }
+      void sendSocialPush(activePerson.id, 'message', sentMediaMessage.id);
       await loadMessages(); await loadInbox();
     } catch (error: any) { Alert.alert('मीडिया नहीं भेजा गया', error?.message ?? 'कृपया दोबारा कोशिश करें।'); }
     finally { setUploadingMedia(false); }
@@ -304,12 +309,15 @@ export default function DirectMessages({ userId }: { userId: string }) {
       return;
     }
     setSending(true);
-    const { error } = await supabase.from('messages').insert({
+    const { data: sentMessage, error } = await supabase.from('messages').insert({
       conversation_id: conversationId, sender_id: userId, body,
-    });
+    }).select('id').single();
     setSending(false);
-    if (error) { Alert.alert('मैसेज नहीं गया', error.message); return; }
-    if (activePerson) void sendSocialPush(activePerson.id, 'message', conversationId);
+    if (error || !sentMessage) {
+      Alert.alert('मैसेज नहीं गया', error?.message ?? 'मैसेज सेव नहीं हुआ।');
+      return;
+    }
+    if (activePerson) void sendSocialPush(activePerson.id, 'message', sentMessage.id);
     setDraft('');
     await loadMessages();
     await loadInbox();
