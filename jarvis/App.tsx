@@ -338,7 +338,7 @@ export default function App() {
         return;
       }
       if (Number(Platform.Version) >= 33) {
-        const notificationPermission = await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS");
+        const notificationPermission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
         if (notificationPermission !== PermissionsAndroid.RESULTS.GRANTED) {
           Alert.alert("सूचना की अनुमति ज़रूरी है", "स्क्रीन लॉक पर माइक्रोफ़ोन चालू रहने की सूचना और Stop बटन दिखाने के लिए Notifications की अनुमति दें।");
           return;
