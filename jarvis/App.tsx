@@ -164,7 +164,7 @@ export default function App() {
     const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
 
     if (searchMatch?.[1]?.trim()) {
-      const query = searchMatch[1].trim().replace(/\\s*(?:खोजो|सर्च करो|search करो)$/i, "");
+      const query = searchMatch[1].trim().replace(/\s*(?:खोजो|सर्च करो|search करो)$/i, "");
       const ok = await openTarget("https://www.google.com/search?q=" + encodeURIComponent(query));
       reply = ok ? "मैंने Google पर आपका सवाल खोल दिया है।" : "Google खोज नहीं खुल सकी। इंटरनेट कनेक्शन जाँचें।";
     } else if (callMatch?.[1]) {
