@@ -21,6 +21,19 @@ export default function App() {
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
   const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("JARVIS");
+  const [personaVoices, setPersonaVoices] = useState<{ male?: string; female?: string }>({});
+
+  useEffect(() => {
+    let active = true;
+    Speech.getAvailableVoicesAsync().then((voices) => {
+      if (!active) return;
+      const hindiVoices = voices.filter((voice) => voice.language?.toLowerCase().startsWith("hi"));
+      const male = hindiVoices.find((voice) => /male/i.test(voice.identifier + " " + voice.name));
+      const female = hindiVoices.find((voice) => /female/i.test(voice.identifier + " " + voice.name));
+      setPersonaVoices({ male: male?.identifier, female: female?.identifier });
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => setListening(false));
@@ -61,7 +74,8 @@ export default function App() {
     Speech.stop();
     // Android uses its installed Hindi TTS voice; pitch gives the two personas
     // distinct lower (Jarvis) and higher (Simran) voice styles.
-    Speech.speak(text, { language: "hi-IN", rate: persona === "SIMRAN" ? 0.98 : 0.92, pitch: persona === "SIMRAN" ? 1.22 : 0.82 });
+    const voice = persona === "SIMRAN" ? personaVoices.female : personaVoices.male;
+    Speech.speak(text, { language: "hi-IN", rate: persona === "SIMRAN" ? 0.98 : 0.92, pitch: persona === "SIMRAN" ? 1.22 : 0.82, ...(voice ? { voice } : {}) });
   };
 
   const addMessage = (from: "jarvis" | "user", text: string) => {
