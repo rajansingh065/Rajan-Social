@@ -282,7 +282,9 @@ export default function App() {
     const language = (detectedLanguageRef.current || selectedLanguage || "hi-IN").replace("_", "-");
     const prefix = language.split("-")[0].toLowerCase();
     const matching = personaVoices.filter((v) => v.language?.toLowerCase().startsWith(prefix));
-    const gender = persona === "SIMRAN" ? /female|woman|girl|fem/i : /male|man|boy|masc/i;
+    const gender = persona === "SIMRAN"
+      ? /female|woman|girl|fem/i
+      : /^(?!.*(?:female|woman|girl|fem)).*(?:\bmale\b|\bman\b|\bboy\b|masculine)/i;
     const voice = matching.find((v) => gender.test(v.identifier + " " + v.name));
     Speech.speak(text, {
       language,
