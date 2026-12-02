@@ -30,5 +30,9 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 - Android permissions and user confirmation are required for device actions.
 - Add any future AI provider through a secure server, never by embedding a secret key in the mobile app.
 
+## Automated Android validation
+
+GitHub Actions checks the Expo configuration, generates the native Android project, compiles a debug APK, and stores the APK as a short-lived workflow artifact when this branch is updated. The workflow result must pass before treating the native module as build-verified.
+
 ## Run
 Install dependencies, then run the Expo development server. A development build may be required for the native speech-recognition module; Expo Go alone may not support it.
