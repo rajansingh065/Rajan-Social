@@ -67,7 +67,7 @@ export default function App() {
       ExpoSpeechRecognitionModule.start({
         interimResults: false,
         continuous: true,
-        androidRecognitionServicePackage: "com.google.android.as",
+        androidRecognitionServicePackage: "com.google.android.googlequicksearchbox",
         androidIntentOptions: {
           EXTRA_ENABLE_LANGUAGE_DETECTION: true,
           EXTRA_ENABLE_LANGUAGE_SWITCH: true
