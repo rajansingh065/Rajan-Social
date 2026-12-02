@@ -650,7 +650,7 @@ export default function HomeScreen() {
       </View>
       <View style={styles.feedHeader}>
         <View><Text style={styles.heading}>नए पोस्ट</Text>{dataSaverEnabled && <Text style={{ color: "#a78bfa", fontSize: 10, marginTop: 2 }}>डेटा सेवर चालू · कम पोस्ट लोड होंगी</Text>}</View>
-        <TouchableOpacity onPress={loadPosts}><Text style={styles.link}>रीफ्रेश</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => { void loadPosts(); }}><Text style={styles.link}>रीफ्रेश</Text></TouchableOpacity>
       </View>
       {loadingPosts ? (
         <View style={styles.center}><ActivityIndicator color="#a78bfa" /></View>
@@ -660,7 +660,7 @@ export default function HomeScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.feed}
           ListEmptyComponent={<Text style={styles.muted}>अभी कोई सार्वजनिक पोस्ट नहीं है। पहली पोस्ट आप करें!</Text>}
-          ListFooterComponent={hasMorePosts ? <TouchableOpacity style={styles.secondaryButton} onPress={() => loadPosts(true)} disabled={loadingMorePosts}><Text style={styles.buttonText}>{loadingMorePosts ? 'और पोस्ट लोड हो रही हैं…' : 'और पोस्ट देखें'}</Text></TouchableOpacity> : posts.length > 0 ? <Text style={[styles.muted, { textAlign: 'center', paddingVertical: 12 }]}>अभी की सभी पोस्ट दिखाई गई हैं।</Text> : null}
+          ListFooterComponent={hasMorePosts ? <TouchableOpacity style={styles.secondaryButton} onPress={() => loadPosts(true)} disabled={loadingMorePosts}><Text style={styles.buttonText}>{loadingMorePosts ? 'और पोस्ट लोड हो रही हैं…' : 'और पोस्ट देखें'}</Text></TouchableOpacity> : posts.length > 0 ? <Text style={[styles.muted, { textAlign: 'center', paddingVertical: 12 }]}>अभी की सभी पोस्ट दिखाई गई हैं।</Text> : undefined}
           renderItem={({ item }) => (
             <View style={styles.postCard}>
               <Text style={styles.postAuthor}>{item.author_name || 'Rajan Social सदस्य'}</Text>
