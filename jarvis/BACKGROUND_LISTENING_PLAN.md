@@ -53,6 +53,29 @@ Make JARVIS/SIMRAN capable of optional, transparent wake-word listening while th
 - The notification Stop action sends a native event to JS; JS stops the speech recognizer and clears the Hands-free UI state.
 - No APK has been built from these latest native changes. No lock-screen test is claimed. OEM power management can still interrupt recognition.
 
+## Device verification procedure
+
+Run this only with the rebuilt native Android app installed (Expo Go cannot load this local native module):
+
+1. Open JARVIS, grant microphone permission, and on Android 13+ grant notification permission.
+2. Tap the microphone control while the app is visible. Confirm the ongoing “JARVIS microphone is active” notification appears with a Stop action.
+3. Lock the screen and, without touching the phone, say “Hey Jarvis” followed by a harmless command such as “YouTube खोलो”. Confirm the recognizer responds and the requested app opens only after the wake phrase.
+4. Repeat after leaving JARVIS in the background for several minutes. Record whether the OEM battery manager interrupts the session.
+5. Tap Stop in the notification. Confirm the notification disappears, the in-app Hands-free state turns off, and further speech does not trigger commands.
+6. Repeat using the in-app square Stop control. Confirm the same shutdown behavior.
+7. While Hands-free is active, disable the speech-recognition service or revoke microphone permission in Android settings. Confirm the app reports the failure and removes the foreground-service notification.
+8. Repeat on at least one Android 11/12 device and one Android 14+ device. Record model, Android version, recognition service, battery-optimization setting, and results; do not generalize one device's result to all Android phones.
+
+Result record template:
+- Device / Android version:
+- Speech-recognition provider and downloaded language:
+- Lock-screen recognition:
+- Notification Stop:
+- In-app Stop:
+- Error cleanup:
+- Battery optimization setting:
+- Notes:
+
 ## Completion checklist
 - [ ] Native foreground service implementation and generated manifest verified by a successful Android prebuild/build.
 - [ ] Runtime permissions and visible notification verified on device.
