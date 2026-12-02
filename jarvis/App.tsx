@@ -309,7 +309,7 @@ export default function App() {
     const wantsOpenApp = /(?:खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो)/i.test(q);
     const appRefreshRequest = /(?:ऐप|apps?|application).*(?:फिर से|दोबारा|refresh|reload|रीलोड|लोड)|(?:refresh|reload|रीलोड|लोड).*(?:ऐप|apps?|application)/i.test(q);
     const appListRequest = /(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची).*(?:ऐप|app)|(?:ऐप|app).*(?:लिस्ट|सूची|दिखाओ)/i.test(q);
-    const exactInstalledApp = wantsOpenApp ? installedApps.find((item) => normalizedAppText(item.name) === normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " ").replace(/\\b(?:application|app)\\b/gi, " "))) : undefined;
+    const exactInstalledApp = wantsOpenApp ? installedApps.find((item) => normalizedAppText(item.name) === normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " ").replace(/\b(?:application|app)\b/gi, " "))) : undefined;
     const searchMatch = text.match(/(?:google\s*(?:पर|में)?\s*(?:search|सर्च|खोजो)?|(?:search|सर्च|खोजो)\s*(?:करो|कर)?|इंटरनेट पर खोजो)\s*(.+)$/i);
     const callMatch = text.match(/(?:call|कॉल|फोन करो|फोन लगाओ)\s*([+\d][\d\s-]{5,})/i);
     const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
@@ -361,7 +361,7 @@ export default function App() {
       const ok = await openTarget("https://www.google.com");
       reply = ok ? "ब्राउज़र खोल दिया है।" : "ब्राउज़र नहीं खुल सका।";
     } else if (wantsOpenApp) {
-      const cleaned = normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " ").replace(/\\b(?:application|app)\\b/gi, " "));
+      const cleaned = normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " ").replace(/\b(?:application|app)\b/gi, " "));
       const match = installedApps.find((item) => normalizedAppText(item.name) === cleaned)
         ?? installedApps.find((item) => { const name = normalizedAppText(item.name); return name.length >= 3 && (cleaned.includes(name) || name.includes(cleaned)); });
       if (match) {
