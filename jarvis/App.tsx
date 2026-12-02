@@ -277,6 +277,7 @@ export default function App() {
     addMessage("user", text);
     setBusy(true);
 
+    try {
     const q = text.toLowerCase().trim();
     let reply = "";
     const openTarget = async (url: string, fallback?: string) => {
@@ -380,7 +381,11 @@ export default function App() {
 
     addMessage("jarvis", reply);
     speak(reply, persona);
-    setBusy(false);
+    } catch (error) {
+      addMessage("jarvis", "कमांड पूरी नहीं हो सकी। कृपया फिर कोशिश करें।");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const startListening = async () => {
