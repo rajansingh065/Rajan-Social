@@ -37,6 +37,10 @@ export default function App() {
   const [detectedLanguage, setDetectedLanguage] = useState("hi-IN");
   const [selectedLanguage, setSelectedLanguage] = useState("hi-IN");
   const [autoLanguage, setAutoLanguage] = useState(Platform.OS === "android" && Number(Platform.Version) >= 34);
+  const [handsfreeEnabled, setHandsfreeEnabled] = useState(false);
+  const handsfreeRef = useRef(false);
+  const pauseForSpeechRef = useRef(false);
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -47,10 +51,71 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
+  const startRecognitionSession = () => {
+    const startingLocale = selectedLanguage || "hi-IN";
+    const supportsAutoDetect = Platform.OS === "android" && Number(Platform.Version) >= 34 && autoLanguage;
+    if (supportsAutoDetect) {
+      ExpoSpeechRecognitionModule.start({
+        interimResults: false,
+        continuous: false,
+        androidRecognitionServicePackage: "com.google.android.as",
+        androidIntentOptions: {
+          EXTRA_ENABLE_LANGUAGE_DETECTION: true,
+          EXTRA_ENABLE_LANGUAGE_SWITCH: true
+        }
+      });
+    } else {
+      // One phrase per session is more compatible with Android 11 than continuous=true.
+      // The end event starts the next short session while hands-free mode remains enabled.
+      ExpoSpeechRecognitionModule.start({ lang: startingLocale, interimResults: false, continuous: false });
+    }
+  };
+
+  const scheduleHandsfreeRestart = () => {
+    if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+    restartTimerRef.current = setTimeout(() => {
+      restartTimerRef.current = null;
+      if (!handsfreeRef.current || pauseForSpeechRef.current) return;
+      try {
+        startRecognitionSession();
+      } catch {
+        handsfreeRef.current = false;
+        setHandsfreeEnabled(false);
+        Alert.alert("Hands-free बंद", "आवाज़ पहचान दोबारा शुरू नहीं हो सकी। माइक्रोफ़ोन अनुमति और आवाज़ सेवा जाँचें।");
+      }
+    }, 700);
+  };
+
+  const resumeHandsfreeAfterSpeech = () => {
+    if (!handsfreeRef.current) return;
+    pauseForSpeechRef.current = false;
+    scheduleHandsfreeRestart();
+  };
+
+  const stopHandsfree = () => {
+    handsfreeRef.current = false;
+    pauseForSpeechRef.current = false;
+    if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+    restartTimerRef.current = null;
+    setHandsfreeEnabled(false);
+    setListening(false);
+    try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
+  };
+
   useSpeechRecognitionEvent("start", () => setListening(true));
-  useSpeechRecognitionEvent("end", () => setListening(false));
+  useSpeechRecognitionEvent("end", () => {
+    setListening(false);
+    if (handsfreeRef.current && !pauseForSpeechRef.current) scheduleHandsfreeRestart();
+  });
   useSpeechRecognitionEvent("error", (event) => {
     setListening(false);
+    if (handsfreeRef.current) {
+      handsfreeRef.current = false;
+      setHandsfreeEnabled(false);
+      pauseForSpeechRef.current = false;
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+    }
     Alert.alert("माइक्रोफ़ोन", event.message || "आवाज़ पहचानने में समस्या आई।");
   });
   useSpeechRecognitionEvent("languagedetection", (event) => {
@@ -64,7 +129,10 @@ export default function App() {
 
   useSpeechRecognitionEvent("result", (event) => {
     const text = event.results?.[0]?.transcript ?? "";
-    if (text) setHeard(text);
+    if (text) {
+      if (handsfreeRef.current) pauseForSpeechRef.current = true;
+      setHeard(text);
+    }
   });
 
   useEffect(() => {
@@ -77,7 +145,13 @@ export default function App() {
       ? "SIMRAN"
       : jarvisWakeWord.test(transcript) ? "JARVIS" : null;
     if (!selectedName) {
-      setDraft(transcript);
+      if (handsfreeRef.current) {
+        // Ignore nearby conversation unless it starts with a wake name.
+        pauseForSpeechRef.current = false;
+        scheduleHandsfreeRestart();
+      } else {
+        setDraft(transcript);
+      }
       return;
     }
     setAssistantName(selectedName);
@@ -103,7 +177,9 @@ export default function App() {
       rate: persona === "SIMRAN" ? 0.92 : 0.90,
       pitch: persona === "SIMRAN" ? 1.08 : 0.96,
       volume: 1.0,
-      ...(voice?.identifier ? { voice: voice.identifier } : {})
+      ...(voice?.identifier ? { voice: voice.identifier } : {}),
+      onDone: resumeHandsfreeAfterSpeech,
+      onError: resumeHandsfreeAfterSpeech
     });
   };
 
@@ -210,28 +286,20 @@ export default function App() {
     try {
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert("अनुमति ज़रूरी है", "आवाज़ से बात करने के लिए माइक्रोफ़ोन की अनुमति दें।");
+        Alert.alert("अनुमति ज़रूरी है", "Hands-free आवाज़ कमांड के लिए माइक्रोफ़ोन की अनुमति दें।");
         return;
       }
       setHeard("");
       const startingLocale = selectedLanguage || "hi-IN";
       detectedLanguageRef.current = startingLocale;
       setDetectedLanguage(startingLocale);
-      const supportsAutoDetect = Platform.OS === "android" && Number(Platform.Version) >= 34 && autoLanguage;
-      if (supportsAutoDetect) {
-        ExpoSpeechRecognitionModule.start({
-          interimResults: false,
-          continuous: false,
-          androidRecognitionServicePackage: "com.google.android.as",
-          androidIntentOptions: {
-            EXTRA_ENABLE_LANGUAGE_DETECTION: true,
-            EXTRA_ENABLE_LANGUAGE_SWITCH: true
-          }
-        });
-      } else {
-        ExpoSpeechRecognitionModule.start({ lang: startingLocale, interimResults: false, continuous: false });
-      }
+      handsfreeRef.current = true;
+      pauseForSpeechRef.current = false;
+      setHandsfreeEnabled(true);
+      startRecognitionSession();
     } catch {
+      handsfreeRef.current = false;
+      setHandsfreeEnabled(false);
       Alert.alert("आवाज़ सुविधा", "इस डिवाइस पर स्पीच रिकग्निशन उपलब्ध नहीं है।");
     }
   };
@@ -280,7 +348,7 @@ export default function App() {
             <Text style={styles.kicker}>PERSONAL VOICE ASSISTANT</Text>
             <Text style={styles.title}>{assistantName}</Text>
           </View>
-          <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>READY</Text></View>
+          <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>{handsfreeEnabled ? "HANDS-FREE" : "READY"}</Text></View>
         </View>
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -291,7 +359,7 @@ export default function App() {
                 <Text style={styles.orbLabel}>{listening ? "सुन रहा हूँ…" : assistantName}</Text>
               </View>
             </View>
-            <Text style={styles.hint}>{listening ? "अपनी बात बोलिए" : "माइक्रोफ़ोन दबाकर बोलें"}</Text>
+            <Text style={styles.hint}>{handsfreeEnabled ? "Hands-free चालू — “Hey Jarvis” या “Hey Simran” बोलें" : listening ? "अपनी बात बोलिए" : "एक बार नीचे माइक्रोफ़ोन दबाकर Hands-free चालू करें"}</Text>
             <Text style={styles.languageHint}>{autoLanguage ? "ऑटो भाषा पहचान" : "चुनी हुई भाषा"}: {detectedLanguage.toUpperCase()}</Text>
             <View style={styles.languagePicker}>
               {LANGUAGE_OPTIONS.map((item) => (
@@ -345,13 +413,17 @@ export default function App() {
           </View>
           <View style={styles.note}>
             <Text style={styles.noteTitle}>आवाज़ से कमांड के उदाहरण</Text>
-            <Text style={styles.noteText}>पहले माइक्रोफ़ोन दबाएँ, फिर बोलें: “Hey Jarvis, YouTube खोलो”, “Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ”, “आज की तारीख बताओ”, “कॉल 98XXXXXXXX” या “अपडेट चेक करो”। कॉल और SMS के लिए आपकी पुष्टि जरूरी होगी।</Text>
+            <Text style={styles.noteText}>नीचे माइक्रोफ़ोन को एक बार दबाकर Hands-free चालू करें। फिर ऐप खुला रहने पर हर कमांड से पहले “Hey Jarvis” या “Hey Simran” बोलें: “Hey Jarvis, YouTube खोलो”, “Hey Simran, Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ” या “अपडेट चेक करो”। कॉल और SMS के लिए पुष्टि जरूरी होगी। बंद करने के लिए ■ दबाएँ। Android 11 पर यह सुविधा ऐप सामने खुला रहने तक है; स्क्रीन लॉक/ऐप बैकग्राउंड में जाने पर लगातार सुनना सुनिश्चित नहीं है।</Text>
           </View>
         </ScrollView>
 
         <View style={styles.composer}>
-          <TouchableOpacity style={[styles.mic, listening && styles.micOn]} onPress={startListening}>
-            <Text style={styles.micText}>🎙</Text>
+          <TouchableOpacity
+            style={[styles.mic, handsfreeEnabled && styles.micOn]}
+            onPress={handsfreeEnabled ? stopHandsfree : startListening}
+            accessibilityLabel={handsfreeEnabled ? "Hands-free बंद करें" : "Hands-free चालू करें"}
+          >
+            <Text style={styles.micText}>{handsfreeEnabled ? "■" : "🎙"}</Text>
           </TouchableOpacity>
           <TextInput
             value={draft}
