@@ -27,14 +27,14 @@ const LANGUAGE_OPTIONS = [
 
 export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: 1, from: "jarvis", text: "नमस्ते! मैं सिमरन हूँ। आप मुझसे हिंदी में बात कर सकते हैं।" }
+    { id: 1, from: "jarvis", text: "नमस्ते! मैं JARVIS हूँ। मैं मुख्य असिस्टेंट हूँ। SIMRAN भी मेरे साथ पूरी कमांड संभाल सकती है।" }
   ]);
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
   const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
-  const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("SIMRAN");
+  const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("JARVIS");
   const [personaVoices, setPersonaVoices] = useState<Speech.Voice[]>([]);
   const detectedLanguageRef = useRef("hi-IN");
   const [detectedLanguage, setDetectedLanguage] = useState("hi-IN");
@@ -529,7 +529,7 @@ export default function App() {
 
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>बातचीत</Text>
-            <Text style={styles.sectionMeta}>JARVIS = LOW PITCH • SIMRAN = HIGH PITCH</Text>
+            <Text style={styles.sectionMeta}>JARVIS = MAIN • SIMRAN = CO-CONTROLLER</Text>
           </View>
           {messages.map((m) => (
             <View key={m.id} style={[styles.bubble, m.from === "user" ? styles.userBubble : styles.jarvisBubble]}>
