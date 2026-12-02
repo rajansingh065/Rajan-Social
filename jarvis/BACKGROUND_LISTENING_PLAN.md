@@ -5,6 +5,7 @@ Make JARVIS/SIMRAN capable of optional, transparent wake-word listening while th
 
 ## Current verified state
 - The React Native app has a user-enabled foreground speech-recognition loop.
+- The Android 14+ automatic-language recognition path now uses the same Google recognition-service package declared in the Expo config plugin (`com.google.android.googlequicksearchbox`); this is a configuration consistency fix, not a device-tested result.
 - It stops recognition before processing a command and speaking a reply, then attempts to restart.
 - This is not a background service and is not verified to survive screen lock, app backgrounding, process reclaim, or OEM battery management.
 - No production APK or device test is claimed by this plan.
