@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert, Linking, SafeAreaView, ScrollView, StyleSheet, Text, TextInput,
-  TouchableOpacity, View, KeyboardAvoidingView, Platform, PermissionsAndroid
+  TouchableOpacity, View, KeyboardAvoidingView, Platform
 } from "react-native";
 import * as Speech from "expo-speech";
 import {
@@ -10,6 +10,7 @@ import {
 } from "expo-speech-recognition";
 import { StatusBar } from "expo-status-bar";
 import * as JarvisBackground from "jarvis-background";
+import { askJarvisAI, isJarvisAIConfigured } from "./src/ai/chatGateway";
 
 type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
 type InstalledApp = { name: string; packageName: string };
@@ -46,6 +47,7 @@ export default function App() {
   const handsfreeRef = useRef(false);
   const pauseForSpeechRef = useRef(false);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const webRecognitionRef = useRef<any>(null);
 
   const refreshInstalledApps = () => {
     try {
@@ -76,6 +78,8 @@ export default function App() {
       if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
       restartTimerRef.current = null;
       handsfreeRef.current = false;
+      try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already be stopped */ }
+      webRecognitionRef.current = null;
       try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
       try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
     };
@@ -89,10 +93,10 @@ export default function App() {
         interimResults: false,
         continuous: true,
         androidRecognitionServicePackage: "com.google.android.as",
-        androidIntentOptions: {
+        androidIntentOptions: ({
           EXTRA_ENABLE_LANGUAGE_DETECTION: true,
           EXTRA_ENABLE_LANGUAGE_SWITCH: true
-        }
+        } as any)
       });
     } else {
       // Keep one foreground recognition session open for longer listening windows.
@@ -102,13 +106,55 @@ export default function App() {
     }
   };
 
+  const startWebRecognitionSession = () => {
+    const browser = globalThis as any;
+    const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition;
+    if (!Recognition) throw new Error("इस ब्राउज़र में आवाज़ पहचान उपलब्ध नहीं है। Chrome में खोलकर माइक्रोफ़ोन अनुमति दें।");
+    try { webRecognitionRef.current?.stop?.(); } catch { /* previous session may have ended */ }
+    const recognition = new Recognition();
+    recognition.lang = selectedLanguageRef.current || "hi-IN";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.onstart = () => setListening(true);
+    recognition.onresult = (event: any) => {
+      const parts: string[] = [];
+      for (let i = event.resultIndex ?? 0; i < event.results.length; i += 1) {
+        if (event.results[i]?.isFinal) parts.push(event.results[i][0]?.transcript ?? "");
+      }
+      const transcript = parts.join(" ").trim();
+      if (transcript) {
+        if (handsfreeRef.current) pauseForSpeechRef.current = true;
+        setHeard(transcript);
+        try { recognition.stop(); } catch { /* result session may already be closed */ }
+      }
+    };
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      if (event?.error === "no-speech" || event?.error === "aborted") return;
+      if (handsfreeRef.current) {
+        handsfreeRef.current = false;
+        pauseForSpeechRef.current = false;
+        setHandsfreeEnabled(false);
+      }
+      Alert.alert("माइक्रोफ़ोन", event?.error === "not-allowed" ? "ब्राउज़र में माइक्रोफ़ोन अनुमति दें और पेज को HTTPS पर खोलें।" : `आवाज़ पहचान में समस्या: ${event?.error ?? "unknown"}`);
+    };
+    recognition.onend = () => {
+      setListening(false);
+      if (webRecognitionRef.current === recognition) webRecognitionRef.current = null;
+      if (handsfreeRef.current && !pauseForSpeechRef.current) scheduleHandsfreeRestart();
+    };
+    webRecognitionRef.current = recognition;
+    recognition.start();
+  };
+
   const scheduleHandsfreeRestart = () => {
     if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
     restartTimerRef.current = setTimeout(() => {
       restartTimerRef.current = null;
       if (!handsfreeRef.current || pauseForSpeechRef.current) return;
       try {
-        startRecognitionSession();
+        if (Platform.OS === "web") startWebRecognitionSession();
+        else startRecognitionSession();
       } catch {
         handsfreeRef.current = false;
         setHandsfreeEnabled(false);
@@ -131,6 +177,8 @@ export default function App() {
     restartTimerRef.current = null;
     setHandsfreeEnabled(false);
     setListening(false);
+    try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already be stopped */ }
+    webRecognitionRef.current = null;
     try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
     try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
   };
@@ -141,6 +189,8 @@ export default function App() {
       pauseForSpeechRef.current = false;
       if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
       restartTimerRef.current = null;
+      try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already be stopped */ }
+      webRecognitionRef.current = null;
       try { ExpoSpeechRecognitionModule.stop(); } catch { /* notification already stopped service */ }
       setHandsfreeEnabled(false);
       setListening(false);
@@ -188,7 +238,11 @@ export default function App() {
         pauseForSpeechRef.current = true;
         // End this recognition session before speaking/processing to avoid overlapping
         // recognizers; the hands-free controller restarts it after the reply.
-        try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+        if (Platform.OS === "web") {
+          try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already have ended */ }
+        } else {
+          try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+        }
       }
       setHeard(text);
     }
@@ -198,8 +252,8 @@ export default function App() {
     const transcript = heard.trim();
     if (!transcript) return;
     setHeard("");
-    const simranWakeWord = /^(?:hey\s+)?(?:simran|सिमरन)(?=$|[\s,!.:-])/i;
-    const jarvisWakeWord = /^(?:hey\s+)?(?:jarvis|जार्विस|जारविस)(?=$|[\s,!.:-])/i;
+    const simranWakeWord = /^(?:(?:hey|हे|ए|अरे)\s+)?(?:simran|सिमरन|सिमरनजी)(?=$|[\s,!.:-])/i;
+    const jarvisWakeWord = /^(?:(?:hey|हे|ए|अरे)\s+)?(?:jarvis|जार्विस|जारविस|जार्विसजी)(?=$|[\s,!.:-])/i;
     const selectedName: "JARVIS" | "SIMRAN" | null = simranWakeWord.test(transcript)
       ? "SIMRAN"
       : jarvisWakeWord.test(transcript) ? "JARVIS" : null;
@@ -229,12 +283,14 @@ export default function App() {
     const language = (detectedLanguageRef.current || selectedLanguage || "hi-IN").replace("_", "-");
     const prefix = language.split("-")[0].toLowerCase();
     const matching = personaVoices.filter((v) => v.language?.toLowerCase().startsWith(prefix));
-    const gender = persona === "SIMRAN" ? /female|woman/i : /male|man/i;
-    const voice = matching.find((v) => gender.test(v.identifier + " " + v.name)) ?? matching[0];
+    const gender = persona === "SIMRAN"
+      ? /female|woman|girl|fem/i
+      : /^(?!.*(?:female|woman|girl|fem)).*(?:\bmale\b|\bman\b|\bboy\b|masculine)/i;
+    const voice = matching.find((v) => gender.test(v.identifier + " " + v.name));
     Speech.speak(text, {
       language,
-      rate: persona === "SIMRAN" ? 0.92 : 0.90,
-      pitch: persona === "SIMRAN" ? 1.08 : 0.96,
+      rate: persona === "SIMRAN" ? 0.68 : 0.62,
+      pitch: persona === "SIMRAN" ? 1.12 : 0.70,
       volume: 1.0,
       ...(voice?.identifier ? { voice: voice.identifier } : {}),
       onDone: resumeHandsfreeAfterSpeech,
@@ -386,7 +442,31 @@ export default function App() {
     } else if (/(update|अपडेट)/i.test(q)) {
       reply = "मैंने अपडेट सिस्टम की स्थिति जाँची है। अभी JARVIS का EAS अपडेट प्रोजेक्ट और expo-updates बिल्ड कॉन्फ़िगर नहीं है। इसलिए असली अपडेट डाउनलोड नहीं कर सकता। पहले सुरक्षित रिलीज़ सेटअप और नया Android बिल्ड चाहिए।";
     } else {
-      reply = replyFor(text);
+      if (isJarvisAIConfigured()) {
+        const conversation = [
+          {
+            role: "system" as const,
+            content: `You are ${persona}, a helpful voice assistant inside the user's app. Reply naturally and clearly in the language the user used. Keep spoken answers concise unless more detail is requested. Never claim to have performed a phone action unless the app confirms it.`,
+          },
+          ...messages.slice(-10).map((item) => ({
+            role: item.from === "user" ? "user" as const : "assistant" as const,
+            content: item.text,
+          })),
+          { role: "user" as const, content: text },
+        ];
+        try {
+          reply = await askJarvisAI(conversation);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "AI_SERVICE_ERROR";
+          reply = reason === "AI_GATEWAY_AUTH_FAILED"
+            ? "AI सर्वर का सुरक्षित लॉगिन पूरा नहीं हुआ है।"
+            : reason === "AI_GATEWAY_NOT_CONFIGURED"
+              ? "AI सर्वर का पता अभी सेट नहीं है।"
+              : "AI सर्वर से जवाब नहीं मिला। इंटरनेट और सर्वर सेटिंग जाँचें।";
+        }
+      } else {
+        reply = replyFor(text);
+      }
     }
 
     addMessage("jarvis", reply);
@@ -400,6 +480,16 @@ export default function App() {
 
   const startListening = async () => {
     try {
+      if (Platform.OS === "web") {
+        setHeard("");
+        detectedLanguageRef.current = selectedLanguageRef.current || "hi-IN";
+        setDetectedLanguage(detectedLanguageRef.current);
+        handsfreeRef.current = true;
+        pauseForSpeechRef.current = false;
+        setHandsfreeEnabled(true);
+        startWebRecognitionSession();
+        return;
+      }
       if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
         Alert.alert(
           "आवाज़ सेवा उपलब्ध नहीं",
@@ -408,7 +498,7 @@ export default function App() {
         return;
       }
       if (Platform.OS !== "android") {
-        Alert.alert("Android सुविधा", "स्क्रीन लॉक पर Hands-free सुनने की सुविधा अभी Android के लिए बनाई गई है।");
+        Alert.alert("डिवाइस सुविधा", "इस डिवाइस पर Hands-free सुनने की सुविधा उपलब्ध नहीं है।");
         return;
       }
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
@@ -416,15 +506,10 @@ export default function App() {
         Alert.alert("अनुमति ज़रूरी है", "Hands-free आवाज़ कमांड के लिए माइक्रोफ़ोन की अनुमति दें।");
         return;
       }
-      if (Number(Platform.Version) >= 33) {
-        const notificationPermission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-        if (notificationPermission !== PermissionsAndroid.RESULTS.GRANTED) {
-          Alert.alert("सूचना की अनुमति ज़रूरी है", "स्क्रीन लॉक पर माइक्रोफ़ोन चालू रहने की सूचना और Stop बटन दिखाने के लिए Notifications की अनुमति दें।");
-          return;
-        }
-      }
-      // Start the visible Android microphone foreground service while the app is on screen.
-      JarvisBackground.start();
+      // In-app listening must not depend on notification permission or the optional
+      // foreground service. If Android refuses the service, foreground recognition
+      // can still work while the app remains open.
+      try { JarvisBackground.start(); } catch { /* optional background notification service */ }
       setHeard("");
       const startingLocale = selectedLanguage || "hi-IN";
       detectedLanguageRef.current = startingLocale;
@@ -486,6 +571,14 @@ export default function App() {
             <Text style={styles.title}>{assistantName}</Text>
           </View>
           <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>{handsfreeEnabled ? "HANDS-FREE" : "READY"}</Text></View>
+        </View>
+        <View style={styles.personaPicker}>
+          {(["JARVIS", "SIMRAN"] as const).map((name) => (
+            <TouchableOpacity key={name} accessibilityRole="button" style={[styles.personaButton, assistantName === name && styles.personaButtonActive]} onPress={() => setAssistantName(name)}>
+              <Text style={[styles.personaButtonText, assistantName === name && styles.personaButtonTextActive]}>{name}</Text>
+              <Text style={styles.personaSubtext}>{assistantName === name ? "चुना गया" : "बात करने के लिए चुनें"}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -611,6 +704,12 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  personaPicker: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 4 },
+  personaButton: { flex: 1, minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: "#29445d", backgroundColor: "#101d2b", paddingVertical: 9, alignItems: "center", justifyContent: "center" },
+  personaButtonActive: { borderColor: "#37c7ed", backgroundColor: "#102d43" },
+  personaButtonText: { color: "#a9bbca", fontSize: 14, fontWeight: "800", letterSpacing: 1 },
+  personaButtonTextActive: { color: "#62dafa" },
+  personaSubtext: { color: "#8197aa", fontSize: 9, marginTop: 3 },
   safe: { flex: 1, backgroundColor: "#050D1B" },
   flex: { flex: 1 },
   header: { paddingHorizontal: 22, paddingTop: 14, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#142943" },
