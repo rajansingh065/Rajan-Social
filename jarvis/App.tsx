@@ -27,7 +27,7 @@ const LANGUAGE_OPTIONS = [
 
 export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: 1, from: "jarvis", text: "नमस्ते! मैं JARVIS हूँ। मैं मुख्य असिस्टेंट हूँ। SIMRAN भी मेरे साथ पूरी कमांड संभाल सकती है।" }
+    { id: 1, from: "jarvis", text: "नमस्ते! मैं JARVIS हूँ। मैं मुखिया हूँ। SIMRAN मेरी उपमुखिया है। हम दोनों आपके आदेश पर काम करेंगे।" }
   ]);
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
@@ -529,7 +529,7 @@ export default function App() {
 
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>बातचीत</Text>
-            <Text style={styles.sectionMeta}>JARVIS = MAIN • SIMRAN = CO-CONTROLLER</Text>
+            <Text style={styles.sectionMeta}>JARVIS = मुखिया • SIMRAN = उपमुखिया</Text>
           </View>
           {messages.map((m) => (
             <View key={m.id} style={[styles.bubble, m.from === "user" ? styles.userBubble : styles.jarvisBubble]}>
