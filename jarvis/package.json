@@ -6,6 +6,7 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
+    "validate:source": "node scripts/check-project.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
