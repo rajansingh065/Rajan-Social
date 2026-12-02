@@ -37,8 +37,8 @@ export default function App() {
     const transcript = heard.trim();
     if (!transcript) return;
     setHeard("");
-    const simranWakeWord = /^(?:hey\\s+)?(?:simran|सिमरन)(?=$|[\\s,!.:-])/i;
-    const jarvisWakeWord = /^(?:hey\\s+)?(?:jarvis|जार्विस|जारविस)(?=$|[\\s,!.:-])/i;
+    const simranWakeWord = /^(?:hey\s+)?(?:simran|सिमरन)(?=$|[\s,!.:-])/i;
+    const jarvisWakeWord = /^(?:hey\s+)?(?:jarvis|जार्विस|जारविस)(?=$|[\s,!.:-])/i;
     const selectedName: "JARVIS" | "SIMRAN" | null = simranWakeWord.test(transcript)
       ? "SIMRAN"
       : jarvisWakeWord.test(transcript) ? "JARVIS" : null;
