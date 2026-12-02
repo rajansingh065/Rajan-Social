@@ -5,6 +5,8 @@ declare class JarvisBackgroundModule extends NativeModule<{
 }> {
   start(): boolean;
   stop(): void;
+  getLaunchableApps(): { name: string; packageName: string }[];
+  openApp(packageName: string): boolean;
 }
 
 export default requireNativeModule<JarvisBackgroundModule>("JarvisBackground");
