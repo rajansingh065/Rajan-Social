@@ -46,6 +46,7 @@ export default function App() {
   const handsfreeRef = useRef(false);
   const pauseForSpeechRef = useRef(false);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const webRecognitionRef = useRef<any>(null);
 
   const refreshInstalledApps = () => {
     try {
@@ -76,6 +77,8 @@ export default function App() {
       if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
       restartTimerRef.current = null;
       handsfreeRef.current = false;
+      try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already be stopped */ }
+      webRecognitionRef.current = null;
       try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
       try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
     };
@@ -102,13 +105,55 @@ export default function App() {
     }
   };
 
+  const startWebRecognitionSession = () => {
+    const browser = globalThis as any;
+    const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition;
+    if (!Recognition) throw new Error("इस ब्राउज़र में आवाज़ पहचान उपलब्ध नहीं है। Chrome में खोलकर माइक्रोफ़ोन अनुमति दें।");
+    try { webRecognitionRef.current?.stop?.(); } catch { /* previous session may have ended */ }
+    const recognition = new Recognition();
+    recognition.lang = selectedLanguageRef.current || "hi-IN";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.onstart = () => setListening(true);
+    recognition.onresult = (event: any) => {
+      const parts: string[] = [];
+      for (let i = event.resultIndex ?? 0; i < event.results.length; i += 1) {
+        if (event.results[i]?.isFinal) parts.push(event.results[i][0]?.transcript ?? "");
+      }
+      const transcript = parts.join(" ").trim();
+      if (transcript) {
+        if (handsfreeRef.current) pauseForSpeechRef.current = true;
+        setHeard(transcript);
+        try { recognition.stop(); } catch { /* result session may already be closed */ }
+      }
+    };
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      if (event?.error === "no-speech" || event?.error === "aborted") return;
+      if (handsfreeRef.current) {
+        handsfreeRef.current = false;
+        pauseForSpeechRef.current = false;
+        setHandsfreeEnabled(false);
+      }
+      Alert.alert("माइक्रोफ़ोन", event?.error === "not-allowed" ? "ब्राउज़र में माइक्रोफ़ोन अनुमति दें और पेज को HTTPS पर खोलें।" : `आवाज़ पहचान में समस्या: ${event?.error ?? "unknown"}`);
+    };
+    recognition.onend = () => {
+      setListening(false);
+      if (webRecognitionRef.current === recognition) webRecognitionRef.current = null;
+      if (handsfreeRef.current && !pauseForSpeechRef.current) scheduleHandsfreeRestart();
+    };
+    webRecognitionRef.current = recognition;
+    recognition.start();
+  };
+
   const scheduleHandsfreeRestart = () => {
     if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
     restartTimerRef.current = setTimeout(() => {
       restartTimerRef.current = null;
       if (!handsfreeRef.current || pauseForSpeechRef.current) return;
       try {
-        startRecognitionSession();
+        if (Platform.OS === "web") startWebRecognitionSession();
+        else startRecognitionSession();
       } catch {
         handsfreeRef.current = false;
         setHandsfreeEnabled(false);
@@ -131,6 +176,8 @@ export default function App() {
     restartTimerRef.current = null;
     setHandsfreeEnabled(false);
     setListening(false);
+    try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already be stopped */ }
+    webRecognitionRef.current = null;
     try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
     try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
   };
@@ -141,6 +188,8 @@ export default function App() {
       pauseForSpeechRef.current = false;
       if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
       restartTimerRef.current = null;
+      try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already be stopped */ }
+      webRecognitionRef.current = null;
       try { ExpoSpeechRecognitionModule.stop(); } catch { /* notification already stopped service */ }
       setHandsfreeEnabled(false);
       setListening(false);
@@ -188,7 +237,11 @@ export default function App() {
         pauseForSpeechRef.current = true;
         // End this recognition session before speaking/processing to avoid overlapping
         // recognizers; the hands-free controller restarts it after the reply.
-        try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+        if (Platform.OS === "web") {
+          try { webRecognitionRef.current?.stop?.(); } catch { /* browser session may already have ended */ }
+        } else {
+          try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+        }
       }
       setHeard(text);
     }
@@ -198,8 +251,8 @@ export default function App() {
     const transcript = heard.trim();
     if (!transcript) return;
     setHeard("");
-    const simranWakeWord = /^(?:hey\s+)?(?:simran|सिमरन)(?=$|[\s,!.:-])/i;
-    const jarvisWakeWord = /^(?:hey\s+)?(?:jarvis|जार्विस|जारविस)(?=$|[\s,!.:-])/i;
+    const simranWakeWord = /^(?:(?:hey|हे|ए|अरे)\s+)?(?:simran|सिमरन|सिमरनजी)(?=$|[\s,!.:-])/i;
+    const jarvisWakeWord = /^(?:(?:hey|हे|ए|अरे)\s+)?(?:jarvis|जार्विस|जारविस|जार्विसजी)(?=$|[\s,!.:-])/i;
     const selectedName: "JARVIS" | "SIMRAN" | null = simranWakeWord.test(transcript)
       ? "SIMRAN"
       : jarvisWakeWord.test(transcript) ? "JARVIS" : null;
@@ -229,12 +282,12 @@ export default function App() {
     const language = (detectedLanguageRef.current || selectedLanguage || "hi-IN").replace("_", "-");
     const prefix = language.split("-")[0].toLowerCase();
     const matching = personaVoices.filter((v) => v.language?.toLowerCase().startsWith(prefix));
-    const gender = persona === "SIMRAN" ? /female|woman/i : /male|man/i;
-    const voice = matching.find((v) => gender.test(v.identifier + " " + v.name)) ?? matching[0];
+    const gender = persona === "SIMRAN" ? /female|woman|girl|fem/i : /male|man|boy|masc/i;
+    const voice = matching.find((v) => gender.test(v.identifier + " " + v.name));
     Speech.speak(text, {
       language,
-      rate: persona === "SIMRAN" ? 0.92 : 0.90,
-      pitch: persona === "SIMRAN" ? 1.08 : 0.96,
+      rate: persona === "SIMRAN" ? 0.78 : 0.72,
+      pitch: persona === "SIMRAN" ? 1.12 : 0.72,
       volume: 1.0,
       ...(voice?.identifier ? { voice: voice.identifier } : {}),
       onDone: resumeHandsfreeAfterSpeech,
@@ -400,6 +453,16 @@ export default function App() {
 
   const startListening = async () => {
     try {
+      if (Platform.OS === "web") {
+        setHeard("");
+        detectedLanguageRef.current = selectedLanguageRef.current || "hi-IN";
+        setDetectedLanguage(detectedLanguageRef.current);
+        handsfreeRef.current = true;
+        pauseForSpeechRef.current = false;
+        setHandsfreeEnabled(true);
+        startWebRecognitionSession();
+        return;
+      }
       if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
         Alert.alert(
           "आवाज़ सेवा उपलब्ध नहीं",
@@ -408,7 +471,7 @@ export default function App() {
         return;
       }
       if (Platform.OS !== "android") {
-        Alert.alert("Android सुविधा", "स्क्रीन लॉक पर Hands-free सुनने की सुविधा अभी Android के लिए बनाई गई है।");
+        Alert.alert("डिवाइस सुविधा", "इस डिवाइस पर Hands-free सुनने की सुविधा उपलब्ध नहीं है।");
         return;
       }
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
