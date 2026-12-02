@@ -28,7 +28,7 @@ for (const marker of [
   "JarvisBackground.stop()",
   "Hey Jarvis",
   "Hey Simran",
-  "POST_NOTIFICATIONS"
+  "startWebRecognitionSession"
 ]) {
   assert.ok(appSource.includes(marker), `App source is missing required integration: ${marker}`);
 }
