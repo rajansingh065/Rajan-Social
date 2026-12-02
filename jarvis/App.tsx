@@ -10,6 +10,7 @@ import {
 } from "expo-speech-recognition";
 import { StatusBar } from "expo-status-bar";
 import * as JarvisBackground from "jarvis-background";
+import LiveAvatarStage from "./src/components/LiveAvatarStage";
 
 type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
 type InstalledApp = { name: string; packageName: string };
@@ -487,6 +488,7 @@ export default function App() {
           </View>
           <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>{handsfreeEnabled ? "HANDS-FREE" : "READY"}</Text></View>
         </View>
+        <LiveAvatarStage active={listening || handsfreeEnabled} assistantName={assistantName} />
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.orbWrap}>
