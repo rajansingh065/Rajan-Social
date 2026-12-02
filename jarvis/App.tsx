@@ -27,14 +27,14 @@ const LANGUAGE_OPTIONS = [
 
 export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: 1, from: "jarvis", text: "नमस्ते! मैं JARVIS हूँ। आप मुझसे हिंदी में बात कर सकते हैं।" }
+    { id: 1, from: "jarvis", text: "नमस्ते! मैं सिमरन हूँ। आप मुझसे हिंदी में बात कर सकते हैं।" }
   ]);
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
   const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
-  const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("JARVIS");
+  const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("SIMRAN");
   const [personaVoices, setPersonaVoices] = useState<Speech.Voice[]>([]);
   const detectedLanguageRef = useRef("hi-IN");
   const [detectedLanguage, setDetectedLanguage] = useState("hi-IN");
