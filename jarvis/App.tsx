@@ -110,11 +110,24 @@ export default function App() {
 
   const replyFor = (text: string) => {
     const q = text.toLowerCase();
-    if (q.includes("समय") || q.includes("time")) return "मैं अभी आपके फ़ोन की घड़ी नहीं पढ़ पा रहा हूँ। अपने फ़ोन के स्टेटस बार में समय देख सकते हैं।";
-    if (q.includes("यूट्यूब") || q.includes("youtube")) return "मैं YouTube खोल रहा हूँ।";
-    if (q.includes("व्हाट्सऐप") || q.includes("whatsapp")) return "मैं WhatsApp खोलने की कोशिश कर रहा हूँ।";
-    if (q.includes("खोज") || q.includes("सर्च") || q.includes("search")) return "आपका सवाल वेब पर खोजने के लिए तैयार है।";
-    return "आपकी बात समझी। अभी AI सर्वर कनेक्ट नहीं है, इसलिए सामान्य चैट सीमित है। सेटिंग्स में सुरक्षित AI सर्वर जोड़ने के बाद मैं बेहतर जवाब दे पाऊँगा।";
+    const lang = (detectedLanguageRef.current || selectedLanguage || "hi-IN").split("-")[0].toLowerCase();
+    const translations: Record<string, { time: string; youtube: string; whatsapp: string; search: string; fallback: string }> = {
+      hi: { time: "मैं अभी आपके फ़ोन की घड़ी नहीं पढ़ पा रहा हूँ। स्टेटस बार में समय देख सकते हैं।", youtube: "मैं YouTube खोल रहा हूँ।", whatsapp: "मैं WhatsApp खोलने की कोशिश कर रहा हूँ।", search: "आपका सवाल वेब पर खोजने के लिए तैयार है।", fallback: "आपकी बात समझी। अभी AI सर्वर जुड़ा नहीं है, इसलिए सामान्य बातचीत सीमित है।" },
+      en: { time: "I can't read your phone clock yet. Please check the status bar for the time.", youtube: "I'm opening YouTube.", whatsapp: "I'm trying to open WhatsApp.", search: "Your question is ready for a web search.", fallback: "I understood you. The AI server is not connected yet, so general conversation is limited." },
+      mr: { time: "मी अजून तुमच्या फोनचे घड्याळ वाचू शकत नाही. स्टेटस बारमध्ये वेळ पाहा.", youtube: "मी YouTube उघडत आहे.", whatsapp: "मी WhatsApp उघडण्याचा प्रयत्न करत आहे.", search: "तुमचा प्रश्न वेबवर शोधण्यासाठी तयार आहे.", fallback: "तुमचे म्हणणे समजले. AI सर्व्हर अजून जोडलेला नाही, त्यामुळे सामान्य संभाषण मर्यादित आहे." },
+      bn: { time: "আমি এখনও আপনার ফোনের ঘড়ি পড়তে পারছি না। স্ট্যাটাস বারে সময় দেখুন।", youtube: "আমি YouTube খুলছি।", whatsapp: "আমি WhatsApp খোলার চেষ্টা করছি।", search: "আপনার প্রশ্নটি ওয়েবে খোঁজার জন্য প্রস্তুত।", fallback: "আপনার কথা বুঝেছি। AI সার্ভার এখনও যুক্ত নয়, তাই সাধারণ কথোপকথন সীমিত।" },
+      ta: { time: "உங்கள் கைபேசியின் நேரத்தை என்னால் இன்னும் படிக்க முடியவில்லை. நிலைப் பட்டியில் நேரத்தைப் பாருங்கள்.", youtube: "YouTube-ஐ திறக்கிறேன்.", whatsapp: "WhatsApp-ஐ திறக்க முயற்சிக்கிறேன்.", search: "உங்கள் கேள்வி இணையத்தில் தேடத் தயாராக உள்ளது.", fallback: "உங்கள் பேச்சைப் புரிந்துகொண்டேன். AI சேவையகம் இன்னும் இணைக்கப்படவில்லை; உரையாடல் குறைவாக இருக்கும்." },
+      te: { time: "నేను ఇంకా మీ ఫోన్ గడియారాన్ని చదవలేను. స్టేటస్ బార్‌లో సమయం చూడండి.", youtube: "YouTube తెరుస్తున్నాను.", whatsapp: "WhatsApp తెరవడానికి ప్రయత్నిస్తున్నాను.", search: "మీ ప్రశ్న వెబ్‌లో వెతకడానికి సిద్ధంగా ఉంది.", fallback: "మీ మాట అర్థమైంది. AI సర్వర్ ఇంకా కనెక్ట్ కాలేదు, కాబట్టి సంభాషణ పరిమితంగా ఉంటుంది." },
+      gu: { time: "હું હજી તમારા ફોનની ઘડિયાળ વાંચી શકતો નથી. સ્ટેટસ બારમાં સમય જુઓ.", youtube: "હું YouTube ખોલી રહ્યો છું.", whatsapp: "હું WhatsApp ખોલવાનો પ્રયાસ કરી રહ્યો છું.", search: "તમારો પ્રશ્ન વેબ પર શોધવા માટે તૈયાર છે.", fallback: "તમારી વાત સમજાઈ. AI સર્વર હજી જોડાયેલું નથી, તેથી સામાન્ય વાતચીત મર્યાદિત છે." },
+      pa: { time: "ਮੈਂ ਹਾਲੇ ਤੁਹਾਡੇ ਫ਼ੋਨ ਦੀ ਘੜੀ ਨਹੀਂ ਪੜ੍ਹ ਸਕਦਾ। ਸਟੇਟਸ ਬਾਰ ਵਿੱਚ ਸਮਾਂ ਵੇਖੋ।", youtube: "ਮੈਂ YouTube ਖੋਲ੍ਹ ਰਿਹਾ ਹਾਂ।", whatsapp: "ਮੈਂ WhatsApp ਖੋਲ੍ਹਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰ ਰਿਹਾ ਹਾਂ।", search: "ਤੁਹਾਡਾ ਸਵਾਲ ਵੈੱਬ 'ਤੇ ਖੋਜਣ ਲਈ ਤਿਆਰ ਹੈ।", fallback: "ਤੁਹਾਡੀ ਗੱਲ ਸਮਝ ਆ ਗਈ। AI ਸਰਵਰ ਹਾਲੇ ਜੁੜਿਆ ਨਹੀਂ, ਇਸ ਲਈ ਗੱਲਬਾਤ ਸੀਮਿਤ ਹੈ।" },
+      ur: { time: "میں ابھی آپ کے فون کی گھڑی نہیں پڑھ سکتا۔ اسٹیٹس بار میں وقت دیکھیں۔", youtube: "میں YouTube کھول رہا ہوں۔", whatsapp: "میں WhatsApp کھولنے کی کوشش کر رہا ہوں۔", search: "آپ کا سوال ویب پر تلاش کرنے کے لیے تیار ہے۔", fallback: "آپ کی بات سمجھ گیا۔ AI سرور ابھی منسلک نہیں ہے، اس لیے عام گفتگو محدود ہے۔" }
+    };
+    const t = translations[lang] ?? translations.en;
+    if (q.includes("समय") || q.includes("time") || q.includes("वेळ") || q.includes("সময়")) return t.time;
+    if (q.includes("youtube") || q.includes("यूट्यूब")) return t.youtube;
+    if (q.includes("whatsapp") || q.includes("व्हाट्सऐप")) return t.whatsapp;
+    if (q.includes("search") || q.includes("खोज") || q.includes("सर्च")) return t.search;
+    return t.fallback;
   };
 
   const send = async (value = draft, persona: "JARVIS" | "SIMRAN" = assistantName) => {
