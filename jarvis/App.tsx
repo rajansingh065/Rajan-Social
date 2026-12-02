@@ -12,6 +12,14 @@ import { StatusBar } from "expo-status-bar";
 
 type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
 
+const LANGUAGE_OPTIONS = [
+  { label: "हिंदी", tag: "hi-IN" }, { label: "English", tag: "en-US" },
+  { label: "मराठी", tag: "mr-IN" }, { label: "বাংলা", tag: "bn-IN" },
+  { label: "தமிழ்", tag: "ta-IN" }, { label: "తెలుగు", tag: "te-IN" },
+  { label: "ગુજરાતી", tag: "gu-IN" }, { label: "ਪੰਜਾਬੀ", tag: "pa-IN" },
+  { label: "اردو", tag: "ur-PK" }
+];
+
 export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 1, from: "jarvis", text: "नमस्ते! मैं JARVIS हूँ। आप मुझसे हिंदी में बात कर सकते हैं।" }
@@ -24,6 +32,8 @@ export default function App() {
   const [personaVoices, setPersonaVoices] = useState<Speech.Voice[]>([]);
   const detectedLanguageRef = useRef("hi-IN");
   const [detectedLanguage, setDetectedLanguage] = useState("hi-IN");
+  const [selectedLanguage, setSelectedLanguage] = useState("hi-IN");
+  const [autoLanguage, setAutoLanguage] = useState(Platform.OS === "android" && Number(Platform.Version) >= 34);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +55,7 @@ export default function App() {
     if (locale && (event.confidence ?? 0) >= 0.5) {
       detectedLanguageRef.current = locale;
       setDetectedLanguage(locale);
+      setSelectedLanguage(locale);
     }
   });
 
@@ -79,7 +90,7 @@ export default function App() {
 
   const speak = (text: string, persona: "JARVIS" | "SIMRAN" = assistantName) => {
     Speech.stop();
-    const language = (detectedLanguageRef.current || "hi-IN").replace("_", "-");
+    const language = (detectedLanguageRef.current || selectedLanguage || "hi-IN").replace("_", "-");
     const prefix = language.split("-")[0].toLowerCase();
     const matching = personaVoices.filter((v) => v.language?.toLowerCase().startsWith(prefix));
     const gender = persona === "SIMRAN" ? /female|woman/i : /male|man/i;
@@ -126,9 +137,11 @@ export default function App() {
         return;
       }
       setHeard("");
-      detectedLanguageRef.current = "hi-IN";
-      setDetectedLanguage("hi-IN");
-      if (Platform.OS === "android" && Number(Platform.Version) >= 34) {
+      const startingLocale = selectedLanguage || "hi-IN";
+      detectedLanguageRef.current = startingLocale;
+      setDetectedLanguage(startingLocale);
+      const supportsAutoDetect = Platform.OS === "android" && Number(Platform.Version) >= 34 && autoLanguage;
+      if (supportsAutoDetect) {
         ExpoSpeechRecognitionModule.start({
           interimResults: false,
           continuous: false,
@@ -139,7 +152,7 @@ export default function App() {
           }
         });
       } else {
-        ExpoSpeechRecognitionModule.start({ lang: "hi-IN", interimResults: false, continuous: false });
+        ExpoSpeechRecognitionModule.start({ lang: startingLocale, interimResults: false, continuous: false });
       }
     } catch {
       Alert.alert("आवाज़ सुविधा", "इस डिवाइस पर स्पीच रिकग्निशन उपलब्ध नहीं है।");
@@ -202,7 +215,24 @@ export default function App() {
               </View>
             </View>
             <Text style={styles.hint}>{listening ? "अपनी बात बोलिए" : "माइक्रोफ़ोन दबाकर बोलें"}</Text>
-            <Text style={styles.languageHint}>भाषा: {detectedLanguage.toUpperCase()}</Text>
+            <Text style={styles.languageHint}>{autoLanguage ? "ऑटो भाषा पहचान" : "चुनी हुई भाषा"}: {detectedLanguage.toUpperCase()}</Text>
+            <View style={styles.languagePicker}>
+              {LANGUAGE_OPTIONS.map((item) => (
+                <TouchableOpacity key={item.tag} style={[styles.languageChip, selectedLanguage === item.tag && styles.languageChipActive]} onPress={() => {
+                  setSelectedLanguage(item.tag);
+                  detectedLanguageRef.current = item.tag;
+                  setDetectedLanguage(item.tag);
+                  setAutoLanguage(false);
+                }}>
+                  <Text style={[styles.languageChipText, selectedLanguage === item.tag && styles.languageChipTextActive]}>{item.label}</Text>
+                </TouchableOpacity>
+              ))}
+              {Platform.OS === "android" && Number(Platform.Version) >= 34 ? (
+                <TouchableOpacity style={[styles.languageChip, autoLanguage && styles.languageChipActive]} onPress={() => setAutoLanguage(true)}>
+                  <Text style={[styles.languageChipText, autoLanguage && styles.languageChipTextActive]}>Auto</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
 
           <View style={styles.sectionHead}>
@@ -280,6 +310,11 @@ const styles = StyleSheet.create({
   orbLabel: { color: "#D9F6FF", fontSize: 13, fontWeight: "800", letterSpacing: 3, marginTop: 5 },
   hint: { color: "#75A9C9", fontSize: 12, marginTop: 13 },
   languageHint: { color: "#4F91B7", fontSize: 10, marginTop: 5, letterSpacing: 1 },
+  languagePicker: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 12, maxWidth: 330 },
+  languageChip: { borderWidth: 1, borderColor: "#1A3D59", borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: "#09182A" },
+  languageChipActive: { borderColor: "#36BDEB", backgroundColor: "#103451" },
+  languageChipText: { color: "#8AAAC0", fontSize: 10 },
+  languageChipTextActive: { color: "#DDF7FF", fontWeight: "800" },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, marginBottom: 10 },
   sectionTitle: { color: "#DDF3FF", fontSize: 15, fontWeight: "800", marginTop: 12, marginBottom: 10 },
   sectionMeta: { color: "#4D7798", fontSize: 9, letterSpacing: 1 },
