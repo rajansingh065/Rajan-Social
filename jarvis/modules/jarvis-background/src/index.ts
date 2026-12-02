@@ -11,3 +11,11 @@ export function stop(): void {
 export function addStoppedListener(listener: () => void) {
   return JarvisBackgroundModule.addListener("onStopped", listener);
 }
+
+export function getLaunchableApps(): { name: string; packageName: string }[] {
+  return JarvisBackgroundModule.getLaunchableApps();
+}
+
+export function openApp(packageName: string): boolean {
+  return JarvisBackgroundModule.openApp(packageName);
+}
