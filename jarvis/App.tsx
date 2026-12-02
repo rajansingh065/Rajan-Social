@@ -75,7 +75,15 @@ export default function App() {
     // Android uses its installed Hindi TTS voice; pitch gives the two personas
     // distinct lower (Jarvis) and higher (Simran) voice styles.
     const voice = persona === "SIMRAN" ? personaVoices.female : personaVoices.male;
-    Speech.speak(text, { language: "hi-IN", rate: persona === "SIMRAN" ? 0.98 : 0.92, pitch: persona === "SIMRAN" ? 1.22 : 0.82, ...(voice ? { voice } : {}) });
+    // Warm, courteous call-centre style: slightly slower delivery and a natural,
+    // moderate pitch. The installed Hindi system voice still determines timbre.
+    Speech.speak(text, {
+      language: "hi-IN",
+      rate: persona === "SIMRAN" ? 0.92 : 0.90,
+      pitch: persona === "SIMRAN" ? 1.08 : 0.96,
+      volume: 1.0,
+      ...(voice ? { voice } : {})
+    });
   };
 
   const addMessage = (from: "jarvis" | "user", text: string) => {
