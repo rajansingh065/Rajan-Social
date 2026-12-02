@@ -45,12 +45,19 @@ export default function App() {
   const pauseForSpeechRef = useRef(false);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  const refreshInstalledApps = () => {
     try {
-      setInstalledApps(JarvisBackground.getLaunchableApps());
+      const apps = JarvisBackground.getLaunchableApps();
+      setInstalledApps(apps);
+      return apps;
     } catch {
       setInstalledApps([]);
+      return [];
     }
+  };
+
+  useEffect(() => {
+    refreshInstalledApps();
   }, []);
 
   useEffect(() => {
@@ -300,15 +307,22 @@ export default function App() {
       return (alias ?? lower).replace(/[\s._-]+/g, "").replace(/[^a-z0-9\u0900-\u097f]/gi, "");
     };
     const wantsOpenApp = /(?:खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो)/i.test(q);
+    const appRefreshRequest = /(?:ऐप|apps?|application).*(?:फिर से|दोबारा|refresh|reload|रीलोड|लोड)|(?:refresh|reload|रीलोड|लोड).*(?:ऐप|apps?|application)/i.test(q);
     const appListRequest = /(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची).*(?:ऐप|app)|(?:ऐप|app).*(?:लिस्ट|सूची|दिखाओ)/i.test(q);
     const exactInstalledApp = wantsOpenApp ? installedApps.find((item) => normalizedAppText(item.name) === normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|application|app|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " "))) : undefined;
     const searchMatch = text.match(/(?:google\s*(?:पर|में)?\s*(?:search|सर्च|खोजो)?|(?:search|सर्च|खोजो)\s*(?:करो|कर)?|इंटरनेट पर खोजो)\s*(.+)$/i);
     const callMatch = text.match(/(?:call|कॉल|फोन करो|फोन लगाओ)\s*([+\d][\d\s-]{5,})/i);
     const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
 
-    if (appListRequest) {
-      const names = installedApps.slice(0, 35).map((item) => item.name);
-      reply = installedApps.length ? "आपके फ़ोन में " + installedApps.length + " ऐप मिले। कुछ ऐप: " + names.join(", ") + (installedApps.length > 35 ? " और भी हैं।" : "") : "ऐप की सूची अभी नहीं मिल पाई। ऐप दोबारा लोड करके कोशिश करें।";
+    if (appRefreshRequest) {
+      const refreshedApps = refreshInstalledApps();
+      reply = refreshedApps.length
+        ? "ऐप की सूची अपडेट हो गई। आपके फ़ोन में " + refreshedApps.length + " लॉन्च होने वाले ऐप मिले हैं।"
+        : "अभी कोई लॉन्च होने वाला ऐप नहीं मिला। थोड़ी देर बाद फिर कोशिश करें।";
+    } else if (appListRequest) {
+      const currentApps = refreshInstalledApps();
+      const names = currentApps.slice(0, 35).map((item) => item.name);
+      reply = currentApps.length ? "आपके फ़ोन में " + currentApps.length + " ऐप मिले। कुछ ऐप: " + names.join(", ") + (currentApps.length > 35 ? " और भी हैं।" : "") : "ऐप की सूची अभी नहीं मिल पाई। ऐप दोबारा लोड करके कोशिश करें।";
     } else if (exactInstalledApp) {
       try {
         const opened = JarvisBackground.openApp(exactInstalledApp.packageName);
@@ -499,8 +513,17 @@ export default function App() {
             </View>
           ))}
 
-          <Text style={styles.sectionTitle}>फोन के काम</Text>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>फोन के काम</Text>
+            <Text style={styles.sectionMeta}>{installedApps.length} ऐप मिले</Text>
+          </View>
           <View style={styles.actions}>
+            <TouchableOpacity style={styles.action} onPress={() => {
+              const apps = refreshInstalledApps();
+              Alert.alert("ऐप सूची अपडेट", apps.length + " लॉन्च होने वाले ऐप मिले।");
+            }}>
+              <Text style={styles.actionIcon}>↻</Text><Text style={styles.actionText}>ऐप रीफ्रेश</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.action} onPress={() => openApp("YouTube", "https://www.youtube.com")}>
               <Text style={styles.actionIcon}>▶</Text><Text style={styles.actionText}>YouTube</Text>
             </TouchableOpacity>
@@ -517,11 +540,11 @@ export default function App() {
 
           <View style={styles.note}>
             <Text style={styles.noteTitle}>अभी की स्थिति</Text>
-            <Text style={styles.noteText}>फोन में इंस्टॉल लॉन्चर ऐप की सूची पढ़ने और नाम बोलकर ऐप खोलने का फीचर जोड़ा जा रहा है। AI जवाब के लिए सुरक्षित सर्वर कनेक्शन और असली फ़ोन पर परीक्षण बाकी है। फोन के काम Android की अनुमति और पुष्टि से ही होंगे।</Text>
+            <Text style={styles.noteText}>फोन में इंस्टॉल लॉन्चर ऐप की सूची पढ़ने, सूची रीफ्रेश करने और नाम बोलकर ऐप खोलने का कोड जोड़ा गया है। AI जवाब के लिए सुरक्षित सर्वर कनेक्शन, Android बिल्ड और असली फ़ोन पर परीक्षण बाकी है। फोन के काम Android की अनुमति और पुष्टि से ही होंगे।</Text>
           </View>
           <View style={styles.note}>
             <Text style={styles.noteTitle}>आवाज़ से कमांड के उदाहरण</Text>
-            <Text style={styles.noteText}>नीचे माइक्रोफ़ोन को एक बार दबाकर Hands-free चालू करें। फिर ऐप खुला रहने पर हर कमांड से पहले “Hey Jarvis” या “Hey Simran” बोलें: “Hey Jarvis, YouTube खोलो”, “Hey Simran, Instagram खोलो”, “Hey Jarvis, मेरे फोन में कौन-कौन से ऐप हैं”, “Hey Simran, Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ” या “अपडेट चेक करो”। कॉल और SMS के लिए पुष्टि जरूरी होगी। बंद करने के लिए ■ दबाएँ। Android पर स्क्रीन लॉक में सुनने के लिए चालू Hands-free सत्र के साथ स्थायी माइक्रोफ़ोन सूचना दिखेगी। Notification के Stop बटन या ऐप के ■ बटन से इसे बंद करें। फोन पर परीक्षण अभी बाकी है।</Text>
+            <Text style={styles.noteText}>नीचे माइक्रोफ़ोन को एक बार दबाकर Hands-free चालू करें। फिर ऐप खुला रहने पर हर कमांड से पहले “Hey Jarvis” या “Hey Simran” बोलें: “Hey Jarvis, YouTube खोलो”, “Hey Simran, Instagram खोलो”, “Hey Jarvis, मेरे फोन में कौन-कौन से ऐप हैं”, “Hey Simran, ऐप रीफ्रेश करो”, “Hey Simran, Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ” या “अपडेट चेक करो”। कॉल और SMS के लिए पुष्टि जरूरी होगी। बंद करने के लिए ■ दबाएँ। Android पर स्क्रीन लॉक में सुनने के लिए चालू Hands-free सत्र के साथ स्थायी माइक्रोफ़ोन सूचना दिखेगी। Notification के Stop बटन या ऐप के ■ बटन से इसे बंद करें। फोन पर परीक्षण अभी बाकी है।</Text>
           </View>
         </ScrollView>
 
