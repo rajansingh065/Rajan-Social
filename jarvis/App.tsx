@@ -305,6 +305,13 @@ export default function App() {
 
   const startListening = async () => {
     try {
+      if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
+        Alert.alert(
+          "आवाज़ सेवा उपलब्ध नहीं",
+          "इस फ़ोन में Speech Recognition सेवा चालू नहीं है। Android 13 या नए फ़ोन में Speech Recognition & Synthesis सेवा और पुराने Android में Google ऐप की आवाज़ पहचान सुविधा चालू करके फिर कोशिश करें।"
+        );
+        return;
+      }
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
         Alert.alert("अनुमति ज़रूरी है", "Hands-free आवाज़ कमांड के लिए माइक्रोफ़ोन की अनुमति दें।");
