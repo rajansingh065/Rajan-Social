@@ -313,7 +313,12 @@ export default function App() {
         { text: "रद्द करें", style: "cancel" },
         { text: "SMS खोलें", onPress: () => { void openTarget("sms:" + number); } }
       ]);
-    } else if (exactInstalledApp) {\n      try {\n        const opened = JarvisBackground.openApp(exactInstalledApp.packageName);\n        reply = opened ? exactInstalledApp.name + " खोल रहा हूँ।" : exactInstalledApp.name + " इस फ़ोन पर नहीं खुल सका।";\n      } catch { reply = exactInstalledApp.name + " खोलने में समस्या आई।"; }\n    } else if (/(youtube|यूट्यूब)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
+    } else if (exactInstalledApp) {
+      try {
+        const opened = JarvisBackground.openApp(exactInstalledApp.packageName);
+        reply = opened ? exactInstalledApp.name + " खोल रहा हूँ।" : exactInstalledApp.name + " इस फ़ोन पर नहीं खुल सका।";
+      } catch { reply = exactInstalledApp.name + " खोलने में समस्या आई।" }
+    } else if (/(youtube|यूट्यूब)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
       const ok = await openTarget("https://www.youtube.com");
       reply = ok ? "YouTube खोल दिया है।" : "YouTube नहीं खुल सका।";
     } else if (/(whatsapp|व्हाट्सऐप)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
