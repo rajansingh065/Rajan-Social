@@ -5,6 +5,7 @@ Make JARVIS/SIMRAN capable of optional, transparent wake-word listening while th
 
 ## Current verified state
 - The React Native app has a user-enabled foreground speech-recognition loop.
+- `app.json` now declares `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, and `POST_NOTIFICATIONS` in addition to `RECORD_AUDIO`. These are manifest permission declarations only; the service component, notification channel/action, runtime notification permission flow, and real-device checks remain pending.
 - The Android 14+ automatic-language detection path explicitly selects `com.google.android.as`, as required by the `expo-speech-recognition` language-detection documentation. This is intentionally different from the config plugin's package-visibility entry `com.google.android.googlequicksearchbox`; those two package settings serve different purposes. This configuration is not device-tested yet.
 - It stops recognition before processing a command and speaking a reply, then attempts to restart.
 - This is not a background service and is not verified to survive screen lock, app backgrounding, process reclaim, or OEM battery management.
