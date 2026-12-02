@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import * as JarvisBackground from "jarvis-background";
 
 type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
+type InstalledApp = { name: string; packageName: string };
 
 const LANGUAGE_OPTIONS = [
   { label: "हिंदी", tag: "hi-IN" }, { label: "English", tag: "en-US" },
@@ -32,6 +33,7 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
+  const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
   const [assistantName, setAssistantName] = useState<"JARVIS" | "SIMRAN">("JARVIS");
   const [personaVoices, setPersonaVoices] = useState<Speech.Voice[]>([]);
   const detectedLanguageRef = useRef("hi-IN");
@@ -42,6 +44,14 @@ export default function App() {
   const handsfreeRef = useRef(false);
   const pauseForSpeechRef = useRef(false);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    try {
+      setInstalledApps(JarvisBackground.getLaunchableApps());
+    } catch {
+      setInstalledApps([]);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -274,11 +284,14 @@ export default function App() {
       }
     };
 
+    const normalizedAppText = (input: string) => input.toLocaleLowerCase("hi-IN").replace(/[\\s._-]+/g, "").replace(/[^\\p{L}\\p{N}]/gu, "");
+    const wantsOpenApp = /(?:खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो)/i.test(q);
+    const appListRequest = /(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची).*(?:ऐप|app)|(?:ऐप|app).*(?:लिस्ट|सूची|दिखाओ)/i.test(q);
     const searchMatch = text.match(/(?:google\s*(?:पर|में)?\s*(?:search|सर्च|खोजो)?|(?:search|सर्च|खोजो)\s*(?:करो|कर)?|इंटरनेट पर खोजो)\s*(.+)$/i);
     const callMatch = text.match(/(?:call|कॉल|फोन करो|फोन लगाओ)\s*([+\d][\d\s-]{5,})/i);
     const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
 
-    if (searchMatch?.[1]?.trim()) {
+    if (appListRequest) {\n      const names = installedApps.slice(0, 35).map((item) => item.name);\n      reply = installedApps.length ? "आपके फ़ोन में " + installedApps.length + " ऐप मिले। कुछ ऐप: " + names.join(", ") + (installedApps.length > 35 ? " और भी हैं।" : "") : "ऐप की सूची अभी नहीं मिल पाई। ऐप दोबारा लोड करके कोशिश करें।";\n    } else if (searchMatch?.[1]?.trim()) {
       const query = searchMatch[1].trim().replace(/\s*(?:खोजो|सर्च करो|search करो)$/i, "");
       const ok = await openTarget("https://www.google.com/search?q=" + encodeURIComponent(query));
       reply = ok ? "मैंने Google पर आपका सवाल खोल दिया है।" : "Google खोज नहीं खुल सकी। इंटरनेट कनेक्शन जाँचें।";
@@ -310,7 +323,7 @@ export default function App() {
     } else if (/(browser|chrome|इंटरनेट)/i.test(q) && /(खोल|open)/i.test(q)) {
       const ok = await openTarget("https://www.google.com");
       reply = ok ? "ब्राउज़र खोल दिया है।" : "ब्राउज़र नहीं खुल सका।";
-    } else if (/(update|अपडेट)/i.test(q)) {
+    } else if (wantsOpenApp) {\n      const cleaned = normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|application|app|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the|app)/gi, " "));\n      const match = installedApps.find((item) => normalizedAppText(item.name) === cleaned)\n        ?? installedApps.find((item) => { const name = normalizedAppText(item.name); return name.length >= 3 && (cleaned.includes(name) || name.includes(cleaned)); });\n      if (match) {\n        try {\n          const opened = JarvisBackground.openApp(match.packageName);\n          reply = opened ? match.name + " खोल रहा हूँ।" : match.name + " इस फ़ोन पर नहीं खुल सका।";\n        } catch { reply = match.name + " खोलने में समस्या आई।"; }\n      } else {\n        reply = installedApps.length ? "यह ऐप सूची में नहीं मिला। ऐप का नाम थोड़ा साफ़ बोलें या सही नाम टाइप करें।" : "फोन के ऐप अभी लोड नहीं हुए। ऐप सूची फिर से लोड करके कोशिश करें।";\n      }\n    } else if (/(update|अपडेट)/i.test(q)) {
       reply = "मैंने अपडेट सिस्टम की स्थिति जाँची है। अभी JARVIS का EAS अपडेट प्रोजेक्ट और expo-updates बिल्ड कॉन्फ़िगर नहीं है। इसलिए असली अपडेट डाउनलोड नहीं कर सकता। पहले सुरक्षित रिलीज़ सेटअप और नया Android बिल्ड चाहिए।";
     } else {
       reply = replyFor(text);
@@ -469,11 +482,11 @@ export default function App() {
 
           <View style={styles.note}>
             <Text style={styles.noteTitle}>अभी की स्थिति</Text>
-            <Text style={styles.noteText}>हिंदी आवाज़ और टेक्स्ट इंटरफ़ेस तैयार किया जा रहा है। AI जवाब के लिए सुरक्षित सर्वर कनेक्शन और असली फ़ोन पर परीक्षण बाकी है। फोन के काम Android की अनुमति और पुष्टि से ही होंगे।</Text>
+            <Text style={styles.noteText}>फोन में इंस्टॉल लॉन्चर ऐप की सूची पढ़ने और नाम बोलकर ऐप खोलने का फीचर जोड़ा जा रहा है। AI जवाब के लिए सुरक्षित सर्वर कनेक्शन और असली फ़ोन पर परीक्षण बाकी है। फोन के काम Android की अनुमति और पुष्टि से ही होंगे।</Text>
           </View>
           <View style={styles.note}>
             <Text style={styles.noteTitle}>आवाज़ से कमांड के उदाहरण</Text>
-            <Text style={styles.noteText}>नीचे माइक्रोफ़ोन को एक बार दबाकर Hands-free चालू करें। फिर ऐप खुला रहने पर हर कमांड से पहले “Hey Jarvis” या “Hey Simran” बोलें: “Hey Jarvis, YouTube खोलो”, “Hey Simran, Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ” या “अपडेट चेक करो”। कॉल और SMS के लिए पुष्टि जरूरी होगी। बंद करने के लिए ■ दबाएँ। Android पर स्क्रीन लॉक में सुनने के लिए चालू Hands-free सत्र के साथ स्थायी माइक्रोफ़ोन सूचना दिखेगी। Notification के Stop बटन या ऐप के ■ बटन से इसे बंद करें। फोन पर परीक्षण अभी बाकी है।</Text>
+            <Text style={styles.noteText}>नीचे माइक्रोफ़ोन को एक बार दबाकर Hands-free चालू करें। फिर ऐप खुला रहने पर हर कमांड से पहले “Hey Jarvis” या “Hey Simran” बोलें: “Hey Jarvis, YouTube खोलो”, “Hey Simran, Instagram खोलो”, “Hey Jarvis, मेरे फोन में कौन-कौन से ऐप हैं”, “Hey Simran, Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ” या “अपडेट चेक करो”। कॉल और SMS के लिए पुष्टि जरूरी होगी। बंद करने के लिए ■ दबाएँ। Android पर स्क्रीन लॉक में सुनने के लिए चालू Hands-free सत्र के साथ स्थायी माइक्रोफ़ोन सूचना दिखेगी। Notification के Stop बटन या ऐप के ■ बटन से इसे बंद करें। फोन पर परीक्षण अभी बाकी है।</Text>
           </View>
         </ScrollView>
 
