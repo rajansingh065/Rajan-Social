@@ -284,7 +284,21 @@ export default function App() {
       }
     };
 
-    const normalizedAppText = (input: string) => input.toLocaleLowerCase("hi-IN").replace(/[\s._-]+/g, "").replace(/[^a-z0-9\u0900-\u097f]/gi, "");
+    const appAliases: Record<string, string> = {
+      "इंस्टाग्राम": "instagram", "इंस्टा": "instagram", "फेसबुक": "facebook",
+      "फेसबुक लाइट": "facebooklite", "टेलीग्राम": "telegram", "स्नैपचैट": "snapchat",
+      "जीमेल": "gmail", "गूगल मैप्स": "googlemaps", "मैप्स": "maps",
+      "कैमरा": "camera", "गैलरी": "gallery", "फोटो": "photos", "फोटोज": "photos",
+      "सेटिंग": "settings", "सेटिंग्स": "settings", "प्ले स्टोर": "playstore",
+      "फोन": "phone", "कैलकुलेटर": "calculator", "कॉन्टैक्ट": "contacts",
+      "कॉन्टैक्ट्स": "contacts", "क्रोम": "chrome", "यूट्यूब": "youtube",
+      "व्हाट्सएप": "whatsapp", "व्हाट्सऐप": "whatsapp", "म्यूजिक": "music"
+    };
+    const normalizedAppText = (input: string) => {
+      const lower = input.toLocaleLowerCase("hi-IN").trim();
+      const alias = appAliases[lower];
+      return (alias ?? lower).replace(/[\s._-]+/g, "").replace(/[^a-z0-9\u0900-\u097f]/gi, "");
+    };
     const wantsOpenApp = /(?:खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो)/i.test(q);
     const appListRequest = /(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची).*(?:ऐप|app)|(?:ऐप|app).*(?:लिस्ट|सूची|दिखाओ)/i.test(q);
     const exactInstalledApp = wantsOpenApp ? installedApps.find((item) => normalizedAppText(item.name) === normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|application|app|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " "))) : undefined;
