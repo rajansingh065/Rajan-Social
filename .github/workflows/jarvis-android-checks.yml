@@ -1,0 +1,61 @@
+name: JARVIS Android validation
+
+on:
+  push:
+    branches:
+      - jarvis-android-start
+    paths:
+      - "jarvis/**"
+      - ".github/workflows/jarvis-android-checks.yml"
+  pull_request:
+    paths:
+      - "jarvis/**"
+      - ".github/workflows/jarvis-android-checks.yml"
+  workflow_dispatch:
+
+jobs:
+  android-debug-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jarvis
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jarvis/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Expo app configuration
+        run: npx expo config --type public
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Compile Android debug APK
+        working-directory: jarvis/android
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-android-debug
+          path: jarvis/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
