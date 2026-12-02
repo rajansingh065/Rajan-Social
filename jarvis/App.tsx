@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert, Linking, SafeAreaView, ScrollView, StyleSheet, Text, TextInput,
-  TouchableOpacity, View, KeyboardAvoidingView, Platform
+  TouchableOpacity, View, KeyboardAvoidingView, Platform, PermissionsAndroid
 } from "react-native";
 import * as Speech from "expo-speech";
 import {
@@ -9,6 +9,7 @@ import {
   useSpeechRecognitionEvent
 } from "expo-speech-recognition";
 import { StatusBar } from "expo-status-bar";
+import * as JarvisBackground from "jarvis-background";
 
 type ChatMessage = { id: number; from: "jarvis" | "user"; text: string };
 
@@ -57,6 +58,7 @@ export default function App() {
       restartTimerRef.current = null;
       handsfreeRef.current = false;
       try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
+      try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
     };
   }, []);
 
@@ -110,7 +112,21 @@ export default function App() {
     setHandsfreeEnabled(false);
     setListening(false);
     try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
+    try { JarvisBackground.stop(); } catch { /* service may already be stopped */ }
   };
+
+  useEffect(() => {
+    const subscription = JarvisBackground.addStoppedListener(() => {
+      handsfreeRef.current = false;
+      pauseForSpeechRef.current = false;
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+      try { ExpoSpeechRecognitionModule.stop(); } catch { /* notification already stopped service */ }
+      setHandsfreeEnabled(false);
+      setListening(false);
+    });
+    return () => subscription.remove();
+  }, []);
 
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => {
@@ -312,11 +328,24 @@ export default function App() {
         );
         return;
       }
+      if (Platform.OS !== "android") {
+        Alert.alert("Android सुविधा", "स्क्रीन लॉक पर Hands-free सुनने की सुविधा अभी Android के लिए बनाई गई है।");
+        return;
+      }
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
         Alert.alert("अनुमति ज़रूरी है", "Hands-free आवाज़ कमांड के लिए माइक्रोफ़ोन की अनुमति दें।");
         return;
       }
+      if (Number(Platform.Version) >= 33) {
+        const notificationPermission = await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS");
+        if (notificationPermission !== PermissionsAndroid.RESULTS.GRANTED) {
+          Alert.alert("सूचना की अनुमति ज़रूरी है", "स्क्रीन लॉक पर माइक्रोफ़ोन चालू रहने की सूचना और Stop बटन दिखाने के लिए Notifications की अनुमति दें।");
+          return;
+        }
+      }
+      // Start the visible Android microphone foreground service while the app is on screen.
+      JarvisBackground.start();
       setHeard("");
       const startingLocale = selectedLanguage || "hi-IN";
       detectedLanguageRef.current = startingLocale;
@@ -328,7 +357,8 @@ export default function App() {
     } catch {
       handsfreeRef.current = false;
       setHandsfreeEnabled(false);
-      Alert.alert("आवाज़ सुविधा", "इस डिवाइस पर स्पीच रिकग्निशन उपलब्ध नहीं है।");
+      try { JarvisBackground.stop(); } catch { /* service may not have started */ }
+      Alert.alert("आवाज़ सुविधा", "इस डिवाइस पर स्पीच रिकग्निशन या Background Service शुरू नहीं हो सकी।");
     }
   };
 
@@ -441,7 +471,7 @@ export default function App() {
           </View>
           <View style={styles.note}>
             <Text style={styles.noteTitle}>आवाज़ से कमांड के उदाहरण</Text>
-            <Text style={styles.noteText}>नीचे माइक्रोफ़ोन को एक बार दबाकर Hands-free चालू करें। फिर ऐप खुला रहने पर हर कमांड से पहले “Hey Jarvis” या “Hey Simran” बोलें: “Hey Jarvis, YouTube खोलो”, “Hey Simran, Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ” या “अपडेट चेक करो”। कॉल और SMS के लिए पुष्टि जरूरी होगी। बंद करने के लिए ■ दबाएँ। Android 11 पर यह सुविधा ऐप सामने खुला रहने तक है; स्क्रीन लॉक/ऐप बैकग्राउंड में जाने पर लगातार सुनना सुनिश्चित नहीं है।</Text>
+            <Text style={styles.noteText}>नीचे माइक्रोफ़ोन को एक बार दबाकर Hands-free चालू करें। फिर ऐप खुला रहने पर हर कमांड से पहले “Hey Jarvis” या “Hey Simran” बोलें: “Hey Jarvis, YouTube खोलो”, “Hey Simran, Google पर मौसम खोजो”, “Maps में Pune Station दिखाओ”, “समय बताओ” या “अपडेट चेक करो”। कॉल और SMS के लिए पुष्टि जरूरी होगी। बंद करने के लिए ■ दबाएँ। Android पर स्क्रीन लॉक में सुनने के लिए चालू Hands-free सत्र के साथ स्थायी माइक्रोफ़ोन सूचना दिखेगी। Notification के Stop बटन या ऐप के ■ बटन से इसे बंद करें। फोन पर परीक्षण अभी बाकी है।</Text>
           </View>
         </ScrollView>
 
