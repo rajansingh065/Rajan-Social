@@ -286,8 +286,8 @@ export default function App() {
     const voice = matching.find((v) => gender.test(v.identifier + " " + v.name));
     Speech.speak(text, {
       language,
-      rate: persona === "SIMRAN" ? 0.78 : 0.72,
-      pitch: persona === "SIMRAN" ? 1.12 : 0.72,
+      rate: persona === "SIMRAN" ? 0.68 : 0.62,
+      pitch: persona === "SIMRAN" ? 1.12 : 0.70,
       volume: 1.0,
       ...(voice?.identifier ? { voice: voice.identifier } : {}),
       onDone: resumeHandsfreeAfterSpeech,
@@ -479,15 +479,10 @@ export default function App() {
         Alert.alert("अनुमति ज़रूरी है", "Hands-free आवाज़ कमांड के लिए माइक्रोफ़ोन की अनुमति दें।");
         return;
       }
-      if (Number(Platform.Version) >= 33) {
-        const notificationPermission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-        if (notificationPermission !== PermissionsAndroid.RESULTS.GRANTED) {
-          Alert.alert("सूचना की अनुमति ज़रूरी है", "स्क्रीन लॉक पर माइक्रोफ़ोन चालू रहने की सूचना और Stop बटन दिखाने के लिए Notifications की अनुमति दें।");
-          return;
-        }
-      }
-      // Start the visible Android microphone foreground service while the app is on screen.
-      JarvisBackground.start();
+      // In-app listening must not depend on notification permission or the optional
+      // foreground service. If Android refuses the service, foreground recognition
+      // can still work while the app remains open.
+      try { JarvisBackground.start(); } catch { /* optional background notification service */ }
       setHeard("");
       const startingLocale = selectedLanguage || "hi-IN";
       detectedLanguageRef.current = startingLocale;
