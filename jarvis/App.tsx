@@ -619,6 +619,12 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  personaPicker: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 4 },
+  personaButton: { flex: 1, minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: "#29445d", backgroundColor: "#101d2b", paddingVertical: 9, alignItems: "center", justifyContent: "center" },
+  personaButtonActive: { borderColor: "#37c7ed", backgroundColor: "#102d43" },
+  personaButtonText: { color: "#a9bbca", fontSize: 14, fontWeight: "800", letterSpacing: 1 },
+  personaButtonTextActive: { color: "#62dafa" },
+  personaSubtext: { color: "#8197aa", fontSize: 9, marginTop: 3 },
   safe: { flex: 1, backgroundColor: "#050D1B" },
   flex: { flex: 1 },
   header: { paddingHorizontal: 22, paddingTop: 14, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#142943" },
