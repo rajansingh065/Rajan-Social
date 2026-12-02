@@ -384,7 +384,7 @@ export default function App() {
             <Text style={styles.languageHint}>{autoLanguage ? "ऑटो भाषा पहचान" : "चुनी हुई भाषा"}: {detectedLanguage.toUpperCase()}</Text>
             <View style={styles.languagePicker}>
               {LANGUAGE_OPTIONS.map((item) => (
-                <TouchableOpacity key={item.tag} style={[styles.languageChip, selectedLanguage === item.tag && styles.languageChipActive]} onPress={() => {
+                <TouchableOpacity key={`${item.label}-${item.tag}`} style={[styles.languageChip, selectedLanguage === item.tag && styles.languageChipActive]} onPress={() => {
                   setSelectedLanguage(item.tag);
                   detectedLanguageRef.current = item.tag;
                   setDetectedLanguage(item.tag);
@@ -442,11 +442,13 @@ export default function App() {
           <TouchableOpacity
             style={[styles.mic, handsfreeEnabled && styles.micOn]}
             onPress={handsfreeEnabled ? stopHandsfree : startListening}
+            testID="handsfree-toggle"
             accessibilityLabel={handsfreeEnabled ? "Hands-free बंद करें" : "Hands-free चालू करें"}
           >
             <Text style={styles.micText}>{handsfreeEnabled ? "■" : "🎙"}</Text>
           </TouchableOpacity>
           <TextInput
+            testID="message-input"
             value={draft}
             onChangeText={setDraft}
             placeholder="Jarvis या Simran बोलकर बुलाएँ…"
@@ -454,7 +456,7 @@ export default function App() {
             style={styles.input}
             multiline
           />
-          <TouchableOpacity style={styles.send} onPress={() => send()}>
+          <TouchableOpacity testID="send-message" style={styles.send} onPress={() => send()}>
             <Text style={styles.sendText}>➤</Text>
           </TouchableOpacity>
         </View>
