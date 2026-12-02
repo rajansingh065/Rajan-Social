@@ -356,11 +356,18 @@ export default function App() {
     } else if (/(whatsapp|व्हाट्सऐप)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
       const ok = await openTarget("whatsapp://send", "https://www.whatsapp.com");
       reply = ok ? "WhatsApp खोलने की कोशिश की है।" : "WhatsApp नहीं खुल सका।";
-    } else if (/(maps|map|मैप|नक्शा)/i.test(q) && /(खोल|open|दिखाओ)/i.test(q)) {
-      const destination = text.replace(/.*?(?:maps|map|मैप|नक्शा)\s*/i, "").replace(/(?:खोलो|खोल दो|दिखाओ|open)$/i, "").trim();
+    } else if (/(maps|map|मैप|नक्शा)/i.test(q) && /(खोल|open|दिखाओ|दिखा दो)/i.test(q)) {
+      const mapsKeyword = /(?:google\\s*maps|maps|map|मैप्स?|नक्शा)/i;
+      const keywordIndex = text.search(mapsKeyword);
+      const beforeKeyword = keywordIndex >= 0 ? text.slice(0, keywordIndex) : "";
+      const afterKeyword = keywordIndex >= 0 ? text.slice(keywordIndex).replace(mapsKeyword, "") : "";
+      const destination = (afterKeyword.trim() ? afterKeyword : beforeKeyword)
+        .replace(/^\\s*(?:में|पर|को|पे)\\s*/i, "")
+        .replace(/\\s*(?:में|पर|को|पे)?\\s*(?:खोलो|खोल दो|दिखाओ|दिखा दो|open)$/i, "")
+        .trim();
       const url = destination ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(destination) : "https://www.google.com/maps";
       const ok = await openTarget(url);
-      reply = ok ? "Maps खोल दिया है।" : "Maps नहीं खुल सका।";
+      reply = ok ? (destination ? destination + " Maps में दिखा रहा हूँ।" : "Maps खोल दिया है।") : "Maps नहीं खुल सका।";
     } else if (/(browser|chrome|इंटरनेट)/i.test(q) && /(खोल|open)/i.test(q)) {
       const ok = await openTarget("https://www.google.com");
       reply = ok ? "ब्राउज़र खोल दिया है।" : "ब्राउज़र नहीं खुल सका।";
