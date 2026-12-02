@@ -139,7 +139,63 @@ export default function App() {
     setDraft("");
     addMessage("user", text);
     setBusy(true);
-    const reply = replyFor(text);
+
+    const q = text.toLowerCase().trim();
+    let reply = "";
+    const openTarget = async (url: string, fallback?: string) => {
+      try {
+        await Linking.openURL(url);
+        return true;
+      } catch {
+        if (fallback) {
+          try { await Linking.openURL(fallback); return true; } catch { return false; }
+        }
+        return false;
+      }
+    };
+
+    const searchMatch = text.match(/(?:google\s*(?:पर|में)?\s*(?:search|सर्च|खोजो)?|(?:search|सर्च|खोजो)\s*(?:करो|कर)?|इंटरनेट पर खोजो)\s*(.+)$/i);
+    const callMatch = text.match(/(?:call|कॉल|फोन करो|फोन लगाओ)\s*([+\d][\d\s-]{5,})/i);
+    const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
+
+    if (searchMatch?.[1]?.trim()) {
+      const query = searchMatch[1].trim();
+      const ok = await openTarget("https://www.google.com/search?q=" + encodeURIComponent(query));
+      reply = ok ? "मैंने Google पर आपका सवाल खोल दिया है।" : "Google खोज नहीं खुल सकी। इंटरनेट कनेक्शन जाँचें।";
+    } else if (callMatch?.[1]) {
+      const number = callMatch[1].replace(/[^+\d]/g, "");
+      reply = "मैं डायलर खोलने से पहले आपकी अनुमति माँग रहा हूँ। कॉल आप खुद शुरू करेंगे।";
+      Alert.alert("कॉल की पुष्टि", "क्या " + number + " नंबर डायलर में खोलना है? कॉल अपने-आप नहीं लगेगी।", [
+        { text: "रद्द करें", style: "cancel" },
+        { text: "डायलर खोलें", onPress: () => { void openTarget("tel:" + number); } }
+      ]);
+    } else if (smsMatch?.[1]) {
+      const number = smsMatch[1].replace(/[^+\d]/g, "");
+      reply = "SMS ऐप खोलने से पहले अनुमति चाहिए। संदेश आप जाँचकर खुद भेजेंगे।";
+      Alert.alert("SMS की पुष्टि", "क्या " + number + " के लिए SMS ऐप खोलना है?", [
+        { text: "रद्द करें", style: "cancel" },
+        { text: "SMS खोलें", onPress: () => { void openTarget("sms:" + number); } }
+      ]);
+    } else if (/(youtube|यूट्यूब)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
+      const ok = await openTarget("https://www.youtube.com");
+      reply = ok ? "YouTube खोल दिया है।" : "YouTube नहीं खुल सका।";
+    } else if (/(whatsapp|व्हाट्सऐप)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
+      const ok = await openTarget("whatsapp://send", "https://www.whatsapp.com");
+      reply = ok ? "WhatsApp खोलने की कोशिश की है।" : "WhatsApp नहीं खुल सका।";
+    } else if (/(maps|map|मैप|नक्शा)/i.test(q) && /(खोल|open|दिखाओ)/i.test(q)) {
+      const destination = text.replace(/.*?(?:maps|map|मैप|नक्शा)\s*/i, "").replace(/(?:खोलो|खोल दो|दिखाओ|open)$/i, "").trim();
+      const url = destination ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(destination) : "https://www.google.com/maps";
+      const ok = await openTarget(url);
+      reply = ok ? "Maps खोल दिया है।" : "Maps नहीं खुल सका।";
+    } else if (/(browser|chrome|इंटरनेट)/i.test(q) && /(खोल|open)/i.test(q)) {
+      const ok = await openTarget("https://www.google.com");
+      reply = ok ? "ब्राउज़र खोल दिया है।" : "ब्राउज़र नहीं खुल सका।";
+    } else if (/(update|अपडेट)/i.test(q)) {
+      reply = "मैंने अपडेट सिस्टम की स्थिति जाँची है। अभी JARVIS का EAS अपडेट प्रोजेक्ट और expo-updates बिल्ड कॉन्फ़िगर नहीं है। इसलिए असली अपडेट डाउनलोड नहीं कर सकता। पहले सुरक्षित रिलीज़ सेटअप और नया Android बिल्ड चाहिए।";
+    } else {
+      reply = replyFor(text);
+    }
+
     addMessage("jarvis", reply);
     speak(reply, persona);
     setBusy(false);
