@@ -4,7 +4,7 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 
 ## Included in this first build
 - Text chat with language-aware built-in status replies for the currently listed languages.
-- A manual language selector for Hindi, English, Marathi, Bengali, Tamil, Telugu, Gujarati, Punjabi, and Urdu. On Android 13 and below, the selected language is sent to the installed speech-recognition service. Android 14+ can optionally detect and switch spoken languages when Google on-device speech service and the relevant downloaded language models are available.
+- A manual language selector for Hindi, English, Bhojpuri, Maithili, Magahi, Angika, Bajjika (Hindi speech-recognition fallback), Surjapuri, Urdu, Nepali, Marathi, Bengali, Tamil, Telugu, Gujarati, and Punjabi. On Android 13 and below, the selected language is sent to the installed speech-recognition service, but recognition and speech output depend on that device's installed language packs. Bajjika currently uses Hindi as a fallback because a stable speech locale is not available in this prototype. Android 14+ can optionally detect and switch spoken languages when Google on-device speech service and the relevant downloaded language models are available.
 - Both wake names are accepted at the start of a spoken phrase: “Jarvis/जार्विस” selects a lower-pitch voice style; “Simran/सिमरन” selects a higher-pitch voice style.
 - Text-to-speech uses a matching installed voice for the detected language where available, while retaining separate Jarvis/Simran pitch styles.
 - Web search handoff.
