@@ -47,7 +47,13 @@ class JarvisMicService : Service() {
       stopIntent,
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    val notification: Notification = Notification.Builder(this, CHANNEL_ID)
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      Notification.Builder(this, CHANNEL_ID)
+    } else {
+      @Suppress("DEPRECATION")
+      Notification.Builder(this)
+    }
+    val notification: Notification = builder
       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
       .setContentTitle("JARVIS microphone is active")
       .setContentText("Hands-free listening is on. Tap Stop to turn it off.")
