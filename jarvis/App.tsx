@@ -126,7 +126,12 @@ export default function App() {
       ur: { time: "میں ابھی آپ کے فون کی گھڑی نہیں پڑھ سکتا۔ اسٹیٹس بار میں وقت دیکھیں۔", youtube: "میں YouTube کھول رہا ہوں۔", whatsapp: "میں WhatsApp کھولنے کی کوشش کر رہا ہوں۔", search: "آپ کا سوال ویب پر تلاش کرنے کے لیے تیار ہے۔", fallback: "آپ کی بات سمجھ گیا۔ AI سرور ابھی منسلک نہیں ہے، اس لیے عام گفتگو محدود ہے۔" }
     };
     const t = translations[lang] ?? translations.en;
-    if (q.includes("समय") || q.includes("time") || q.includes("वेळ") || q.includes("সময়")) return t.time;
+    if (q.includes("समय") || q.includes("time") || q.includes("वेळ") || q.includes("সময়")) {
+      return "अभी समय " + new Date().toLocaleTimeString("hi-IN", { hour: "2-digit", minute: "2-digit" }) + " है।";
+    }
+    if (q.includes("तारीख") || q.includes("date") || q.includes("आज कौन सा दिन")) {
+      return "आज " + new Date().toLocaleDateString("hi-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " है।";
+    }
     if (q.includes("youtube") || q.includes("यूट्यूब")) return t.youtube;
     if (q.includes("whatsapp") || q.includes("व्हाट्सऐप")) return t.whatsapp;
     if (q.includes("search") || q.includes("खोज") || q.includes("सर्च")) return t.search;
@@ -273,7 +278,7 @@ export default function App() {
         <View style={styles.header}>
           <View>
             <Text style={styles.kicker}>PERSONAL VOICE ASSISTANT</Text>
-            <Text style={styles.title}>JARVIS</Text>
+            <Text style={styles.title}>{assistantName}</Text>
           </View>
           <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>READY</Text></View>
         </View>
