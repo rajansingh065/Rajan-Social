@@ -19,6 +19,22 @@ Make JARVIS/SIMRAN capable of optional, transparent wake-word listening while th
 7. Add battery-use guidance and an optional session timer / auto-stop.
 8. Keep platform-specific implementations separate. Android lock-screen behavior must not be advertised as available on iOS without a separate supported implementation.
 
+
+## Implementation notes verified against current platform documentation
+- The app currently depends on `expo-speech-recognition` `^3.1.0`. Its Android implementation uses the platform `SpeechRecognizer`; on Android 13+ its `continuous` option creates an audio source in the app process, while Android 12 and below use long silence thresholds. This package does not itself declare or manage a microphone foreground service.
+- Do not add `expo-audio` background recording as a shortcut. Its microphone foreground service is for an audio recorder; running a second recorder alongside `expo-speech-recognition` risks competing for the same microphone and does not implement wake-word recognition.
+- The native bridge must start the microphone service from the visible activity only after microphone permission is granted, then start the speech recognizer. It must stop recognition when the notification Stop action is pressed, and the service must emit a stop event to the JS layer so UI state cannot falsely remain active.
+- Android 14+ requires the `microphone` foreground-service type and `FOREGROUND_SERVICE_MICROPHONE` manifest permission. The service also needs `FOREGROUND_SERVICE`; microphone permission is still subject to while-in-use restrictions. Android 12+ also restricts starting foreground services from the background.
+- A foreground-service notification must clearly say that the microphone is active and provide a Stop action. Request notification permission where applicable; do not hide or suppress the system indicator.
+- Keep the module Android-only and manufacturer-neutral. On iOS, do not expose a misleading background-listening switch.
+
+## Source references
+- Expo speech-recognition implementation: https://github.com/jamsch/expo-speech-recognition
+- Expo local native modules: https://docs.expo.dev/modules/get-started/
+- Android microphone foreground service requirements: https://developer.android.com/develop/background-work/services/fgs/service-types
+- Android foreground-service background-start restrictions: https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start
+- Expo audio background recording (not the speech-recognition solution): https://docs.expo.dev/versions/latest/sdk/audio/
+
 ## Cross-device compatibility
 - Keep Android code independent of a specific phone manufacturer or model.
 - Test on at least one Android 11/12 device and one Android 14+ device.
