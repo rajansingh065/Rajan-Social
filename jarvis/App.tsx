@@ -287,6 +287,7 @@ export default function App() {
     const normalizedAppText = (input: string) => input.toLocaleLowerCase("hi-IN").replace(/[\s._-]+/g, "").replace(/[^a-z0-9\u0900-\u097f]/gi, "");
     const wantsOpenApp = /(?:खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो)/i.test(q);
     const appListRequest = /(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची).*(?:ऐप|app)|(?:ऐप|app).*(?:लिस्ट|सूची|दिखाओ)/i.test(q);
+    const exactInstalledApp = wantsOpenApp ? installedApps.find((item) => normalizedAppText(item.name) === normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|ऐप|application|app|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " "))) : undefined;
     const searchMatch = text.match(/(?:google\s*(?:पर|में)?\s*(?:search|सर्च|खोजो)?|(?:search|सर्च|खोजो)\s*(?:करो|कर)?|इंटरनेट पर खोजो)\s*(.+)$/i);
     const callMatch = text.match(/(?:call|कॉल|फोन करो|फोन लगाओ)\s*([+\d][\d\s-]{5,})/i);
     const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
@@ -312,7 +313,7 @@ export default function App() {
         { text: "रद्द करें", style: "cancel" },
         { text: "SMS खोलें", onPress: () => { void openTarget("sms:" + number); } }
       ]);
-    } else if (/(youtube|यूट्यूब)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
+    } else if (exactInstalledApp) {\n      try {\n        const opened = JarvisBackground.openApp(exactInstalledApp.packageName);\n        reply = opened ? exactInstalledApp.name + " खोल रहा हूँ।" : exactInstalledApp.name + " इस फ़ोन पर नहीं खुल सका।";\n      } catch { reply = exactInstalledApp.name + " खोलने में समस्या आई।"; }\n    } else if (/(youtube|यूट्यूब)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
       const ok = await openTarget("https://www.youtube.com");
       reply = ok ? "YouTube खोल दिया है।" : "YouTube नहीं खुल सका।";
     } else if (/(whatsapp|व्हाट्सऐप)/i.test(q) && /(खोल|open|चलाओ)/i.test(q)) {
