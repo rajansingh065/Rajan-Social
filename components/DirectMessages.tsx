@@ -253,7 +253,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
     setLoadingOlder(true);
     const oldest = messages[0];
     const { data, error } = await supabase.from('messages')
-      .select('id,sender_id,body,created_at,read_at')
+      .select('id,sender_id,body,created_at,read_at,media_type,media_url')
       .eq('conversation_id', conversationId)
       .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
       .order('created_at', { ascending: false })
