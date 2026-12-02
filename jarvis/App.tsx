@@ -284,14 +284,17 @@ export default function App() {
       }
     };
 
-    const normalizedAppText = (input: string) => input.toLocaleLowerCase("hi-IN").replace(/[\\s._-]+/g, "").replace(/[^\\p{L}\\p{N}]/gu, "");
+    const normalizedAppText = (input: string) => input.toLocaleLowerCase("hi-IN").replace(/[\s._-]+/g, "").replace(/[^a-z0-9\u0900-\u097f]/gi, "");
     const wantsOpenApp = /(?:खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो)/i.test(q);
     const appListRequest = /(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची).*(?:ऐप|app)|(?:ऐप|app).*(?:लिस्ट|सूची|दिखाओ)/i.test(q);
     const searchMatch = text.match(/(?:google\s*(?:पर|में)?\s*(?:search|सर्च|खोजो)?|(?:search|सर्च|खोजो)\s*(?:करो|कर)?|इंटरनेट पर खोजो)\s*(.+)$/i);
     const callMatch = text.match(/(?:call|कॉल|फोन करो|फोन लगाओ)\s*([+\d][\d\s-]{5,})/i);
     const smsMatch = text.match(/(?:sms|मैसेज|message)\s*(?:करो|भेजो)?\s*([+\d][\d\s-]{5,})/i);
 
-    if (appListRequest) {\n      const names = installedApps.slice(0, 35).map((item) => item.name);\n      reply = installedApps.length ? "आपके फ़ोन में " + installedApps.length + " ऐप मिले। कुछ ऐप: " + names.join(", ") + (installedApps.length > 35 ? " और भी हैं।" : "") : "ऐप की सूची अभी नहीं मिल पाई। ऐप दोबारा लोड करके कोशिश करें।";\n    } else if (searchMatch?.[1]?.trim()) {
+    if (appListRequest) {
+      const names = installedApps.slice(0, 35).map((item) => item.name);
+      reply = installedApps.length ? "आपके फ़ोन में " + installedApps.length + " ऐप मिले। कुछ ऐप: " + names.join(", ") + (installedApps.length > 35 ? " और भी हैं।" : "") : "ऐप की सूची अभी नहीं मिल पाई। ऐप दोबारा लोड करके कोशिश करें।";
+    } else if (searchMatch?.[1]?.trim()) {
       const query = searchMatch[1].trim().replace(/\s*(?:खोजो|सर्च करो|search करो)$/i, "");
       const ok = await openTarget("https://www.google.com/search?q=" + encodeURIComponent(query));
       reply = ok ? "मैंने Google पर आपका सवाल खोल दिया है।" : "Google खोज नहीं खुल सकी। इंटरनेट कनेक्शन जाँचें।";
