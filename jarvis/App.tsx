@@ -89,10 +89,10 @@ export default function App() {
         interimResults: false,
         continuous: true,
         androidRecognitionServicePackage: "com.google.android.as",
-        androidIntentOptions: {
+        androidIntentOptions: ({
           EXTRA_ENABLE_LANGUAGE_DETECTION: true,
           EXTRA_ENABLE_LANGUAGE_SWITCH: true
-        }
+        } as any)
       });
     } else {
       // Keep one foreground recognition session open for longer listening windows.
