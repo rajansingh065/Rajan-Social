@@ -36,3 +36,7 @@ GitHub Actions checks the Expo configuration, generates the native Android proje
 
 ## Run
 Install dependencies, then run the Expo development server. A development build may be required for the native speech-recognition module; Expo Go alone may not support it.
+
+## Installed app voice launching
+
+The Android native module now queries launcher-visible activities (MAIN + LAUNCHER) and returns app labels with package names. JARVIS can match a spoken app label and launch it with Android's package manager. Hindi aliases are included for common app names. The Android config plugin adds the matching package-visibility query; it does not request the broad `QUERY_ALL_PACKAGES` permission. App discovery and launching still require a successful native Android build and on-device verification.
