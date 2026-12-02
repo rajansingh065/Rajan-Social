@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert, Linking, SafeAreaView, ScrollView, StyleSheet, Text, TextInput,
-  TouchableOpacity, View, KeyboardAvoidingView, Platform, PermissionsAndroid
+  TouchableOpacity, View, KeyboardAvoidingView, Platform
 } from "react-native";
 import * as Speech from "expo-speech";
 import {
