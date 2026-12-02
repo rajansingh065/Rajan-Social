@@ -5,7 +5,8 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 ## Included in this first build
 - Hindi text chat interface.
 - Hindi speech recognition entry point (microphone permission required).
-- Hindi text-to-speech replies.
+- Both wake names are accepted at the start of a spoken phrase: “Jarvis/जार्विस” selects a lower-pitch voice style; “Simran/सिमरन” selects a higher-pitch voice style.
+- Hindi text-to-speech replies with persona-specific pitch.
 - Web search handoff.
 - Shortcuts for YouTube and WhatsApp.
 - Call and SMS handoff through Android's own dialer/messaging apps; the user confirms and sends manually.
@@ -15,6 +16,7 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 - General control of every Android setting or installed app is not supported.
 - Device testing, Android build signing, and a production APK are still pending.
 - Speech recognition availability depends on Android speech services and the device.
+- Wake-name detection currently runs only after the user taps the microphone; it is not an always-listening background hotword service. The exact perceived male/female voice depends on the Hindi TTS voice installed on the phone; pitch is adjusted per persona.
 
 ## Privacy and safety
 - No API keys are stored in the app.
