@@ -40,6 +40,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Validate JARVIS source and native integration
+        run: npm run validate:source
+
       - name: Check TypeScript types
         run: npm run typecheck
 
