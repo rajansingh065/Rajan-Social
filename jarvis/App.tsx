@@ -51,6 +51,15 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+      handsfreeRef.current = false;
+      try { ExpoSpeechRecognitionModule.stop(); } catch { /* no active session */ }
+    };
+  }, []);
+
   const startRecognitionSession = () => {
     const startingLocale = selectedLanguage || "hi-IN";
     const supportsAutoDetect = Platform.OS === "android" && Number(Platform.Version) >= 34 && autoLanguage;
@@ -109,6 +118,12 @@ export default function App() {
   });
   useSpeechRecognitionEvent("error", (event) => {
     setListening(false);
+    const errorText = (event.message || "").toLowerCase();
+    if (handsfreeRef.current && /no[- ]speech|speech timeout|network timeout/.test(errorText)) {
+      // A quiet room or temporary recognizer timeout should not force the user to re-enable hands-free.
+      scheduleHandsfreeRestart();
+      return;
+    }
     if (handsfreeRef.current) {
       handsfreeRef.current = false;
       setHandsfreeEnabled(false);
