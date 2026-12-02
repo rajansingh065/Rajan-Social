@@ -23,6 +23,7 @@
           "microphonePermission": "JARVIS को आपकी आवाज़ सुनने के लिए माइक्रोफ़ोन की अनुमति चाहिए।",
           "speechRecognitionPermission": "JARVIS आपकी आवाज़ को टेक्स्ट में बदलने के लिए अनुमति माँगता है।",
           "androidSpeechServicePackages": [
+            "com.google.android.as",
             "com.google.android.googlequicksearchbox"
           ]
         }
