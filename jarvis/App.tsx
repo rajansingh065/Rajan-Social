@@ -308,7 +308,7 @@ export default function App() {
     };
     const wantsOpenApp = /(?:खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो)/i.test(q);
     const appRefreshRequest = /(?:ऐप|apps?|application).*(?:फिर से|दोबारा|रीफ्रेश|refresh|reload|रीलोड|लोड)|(?:फिर से|दोबारा|रीफ्रेश|refresh|reload|रीलोड|लोड).*(?:ऐप|apps?|application)/i.test(q);
-    const appListRequest = /(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची).*(?:ऐप|app)|(?:ऐप|app).*(?:लिस्ट|सूची|दिखाओ)/i.test(q);
+    const appListRequest = /(?:(?:कौन.?कौन|सभी|सारे|लिस्ट|सूची|list|show).*(?:ऐप|apps?)|(?:ऐप|apps?).*(?:लिस्ट|सूची|दिखाओ|list|show))/i.test(q);
     const exactInstalledApp = wantsOpenApp ? installedApps.find((item) => normalizedAppText(item.name) === normalizedAppText(text.replace(/(?:कृपया|जरा|मेरे फोन में|फोन में|खोलो|खोल दो|खोलना|खोल|open|launch|चलाओ|चालू करो|please|the)/gi, " ").replace(/(?:^|\s)ऐप(?=\s|$)/g, " ").replace(/\b(?:application|app)\b/gi, " "))) : undefined;
     const searchMatch = text.match(/(?:google\s*(?:पर|में)?\s*(?:search|सर्च|खोजो)?|(?:search|सर्च|खोजो)\s*(?:करो|कर)?|इंटरनेट पर खोजो)\s*(.+)$/i);
     const callMatch = text.match(/(?:call|कॉल|फोन करो|फोन लगाओ)\s*([+\d][\d\s-]{5,})/i);
