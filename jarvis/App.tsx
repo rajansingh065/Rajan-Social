@@ -66,7 +66,7 @@ export default function App() {
     if (supportsAutoDetect) {
       ExpoSpeechRecognitionModule.start({
         interimResults: false,
-        continuous: false,
+        continuous: true,
         androidRecognitionServicePackage: "com.google.android.as",
         androidIntentOptions: {
           EXTRA_ENABLE_LANGUAGE_DETECTION: true,
@@ -74,9 +74,10 @@ export default function App() {
         }
       });
     } else {
-      // One phrase per session is more compatible with Android 11 than continuous=true.
-      // The end event starts the next short session while hands-free mode remains enabled.
-      ExpoSpeechRecognitionModule.start({ lang: startingLocale, interimResults: false, continuous: false });
+      // Keep one foreground recognition session open for longer listening windows.
+      // The library uses long silence thresholds on Android 11–12; Android 13+ uses its
+      // continuous audio source path. A final result is stopped below before command handling.
+      ExpoSpeechRecognitionModule.start({ lang: startingLocale, interimResults: false, continuous: true });
     }
   };
 
@@ -145,7 +146,12 @@ export default function App() {
   useSpeechRecognitionEvent("result", (event) => {
     const text = event.results?.[0]?.transcript ?? "";
     if (text) {
-      if (handsfreeRef.current) pauseForSpeechRef.current = true;
+      if (handsfreeRef.current) {
+        pauseForSpeechRef.current = true;
+        // End this recognition session before speaking/processing to avoid overlapping
+        // recognizers; the hands-free controller restarts it after the reply.
+        try { ExpoSpeechRecognitionModule.stop(); } catch { /* session may already have ended */ }
+      }
       setHeard(text);
     }
   });
