@@ -8,14 +8,14 @@ A separate Hindi-first Android assistant prototype with a blue futuristic interf
 - Both wake names are accepted at the start of a spoken phrase: “Jarvis/जार्विस” selects a lower-pitch voice style; “Simran/सिमरन” selects a higher-pitch voice style.
 - Hands-free session: tap the microphone once while the app is visible, grant microphone permission and (Android 13+) notification permission, then speak “Hey Jarvis” or “Hey Simran” before each command. The Android native foreground service displays an ongoing microphone notification with a Stop action while recognition is enabled. The recognizer is stopped before command handling/TTS, then restarted after the reply.
 - Text-to-speech uses a matching installed voice for the detected language where available, while retaining separate Jarvis/Simran pitch styles.
-- Voice/text commands for opening YouTube, WhatsApp, Google, and Google Maps; Maps commands can include a destination.
+- Voice/text commands for opening launcher-visible apps installed on the phone by their displayed names, plus Hindi aliases for common apps. A refresh control/voice command reloads the app list. YouTube, WhatsApp, Google, and Google Maps also have dedicated intents; Maps commands can include a destination.
 - Voice/text Google search handoff (for example, “Google पर मौसम खोजो”).
 - Local device date and time replies.
 - Call and SMS handoff through Android's own dialer/messaging apps; the user confirms and sends manually. JARVIS does not silently place calls or send messages.
 - Update-status command explains whether the dedicated EAS update configuration is ready.
 
 ## Not complete yet
-- General control of every Android setting or installed app is not supported; only the explicitly implemented intents work.
+- General control of Android settings and internal system services is not supported. The app-launch feature is limited to enabled apps that Android exposes through a launcher activity; apps without a launcher icon, disabled apps, and protected system screens cannot be opened this way.
 - Lock-screen listening is not yet verified. Native foreground-service and notification code is now in the source, but the app still needs a successful Android prebuild/build and real-device tests to confirm that speech recognition continues while the screen is locked. Android/OEM battery management can still interrupt it. Continuous listening can use extra battery. The app does not secretly listen in the background; listening is user-started and can be stopped from the ongoing notification or in-app button.
 - A production AI conversation backend is not connected; open-ended answers remain limited to local built-in replies.
 - The dedicated EAS project, expo-updates dependency/configuration, release channels, signed Android build, and in-app OTA update flow are not configured yet.
