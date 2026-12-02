@@ -9,7 +9,10 @@
     "android": {
       "package": "com.rajansingh.jarvis",
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "plugins": [
@@ -18,7 +21,9 @@
         {
           "microphonePermission": "JARVIS को आपकी आवाज़ सुनने के लिए माइक्रोफ़ोन की अनुमति चाहिए।",
           "speechRecognitionPermission": "JARVIS आपकी आवाज़ को टेक्स्ट में बदलने के लिए अनुमति माँगता है।",
-          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
         }
       ]
     ]
