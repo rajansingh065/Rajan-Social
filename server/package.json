@@ -12,7 +12,7 @@
     "test": "node --import tsx --test src/app.test.ts src/auth-crypto.test.ts"
   },
   "dependencies": {
-    "@fastify/helmet": "^12.1.0",
+    "@fastify/helmet": "^12.0.1",
     "@fastify/rate-limit": "^10.2.1",
     "@fastify/cors": "^10.0.2",
     "dotenv": "^16.4.7",
