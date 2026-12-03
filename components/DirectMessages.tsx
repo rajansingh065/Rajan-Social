@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
+import TextInput from './AppTextInput';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../supabase';
 import { sendSocialPush } from '../push';
 import * as ScreenCapture from 'expo-screen-capture';
+import MediaVideo from './MediaVideo';
 
 type Person = { id: string; full_name: string | null; username: string | null; allow_messages_from?: string };
 type Message = { id: string; sender_id: string; body: string; created_at: string; read_at: string | null; media_type?: 'text' | 'image' | 'video'; media_url?: string | null; display_url?: string | null };
@@ -12,6 +15,7 @@ type InboxItem = { conversationId: string; person: Person; lastMessage: string; 
 export default function DirectMessages({ userId }: { userId: string }) {
   const [term, setTerm] = useState('');
   const [people, setPeople] = useState<Person[]>([]);
+  const searchSequence = useRef(0);
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [activePerson, setActivePerson] = useState<Person | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -122,13 +126,16 @@ export default function DirectMessages({ userId }: { userId: string }) {
   }
 
   async function searchPeople() {
-    const value = term.trim().replace(/[,%()]/g, '');
+    const currentSearch = ++searchSequence.current;
+    // Strip PostgREST OR-filter control characters before interpolating user input.
+    const value = term.trim().replace(/[,%()"\\]/g, '').replace(/\s+/g, ' ');
     if (value.length < 2) { Alert.alert('खोज लिखें', 'कम-से-कम 2 अक्षर लिखें।'); return; }
     setLoading(true);
     const { data, error } = await supabase.from('profiles')
       .select('id,full_name,username,allow_messages_from')
       .or(`full_name.ilike.%${value}%,username.ilike.%${value}%`)
       .neq('id', userId).limit(15);
+    if (currentSearch !== searchSequence.current) return;
     setLoading(false);
     if (error) { Alert.alert('सदस्य नहीं मिले', error.message); return; }
     setPeople((data ?? []) as Person[]);
@@ -233,7 +240,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
       if (unreadIds.length) {
         const readAt = new Date().toISOString();
         const { error: readError } = await supabase.from('messages').update({ read_at: readAt })
-          .in('id', unreadIds).eq('read_at', null);
+          .in('id', unreadIds).is('read_at', null);
         if (readError && !silent) Alert.alert('रीड रिसीट अपडेट नहीं हुआ', readError.message);
         displayRows = rows.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message);
       }
@@ -373,7 +380,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
                 renderItem={({ item }) => (
                   <View style={[styles.bubble, item.sender_id === userId ? styles.mine : styles.theirs]}>
                     {item.media_type === 'image' && item.display_url ? <Image source={{ uri: item.display_url }} style={styles.chatImage} resizeMode="cover" /> : null}
-                    {item.media_type === 'video' && item.display_url ? <TouchableOpacity onPress={() => void Linking.openURL(item.display_url!)}><Text style={styles.link}>▶ वीडियो खोलें</Text></TouchableOpacity> : null}
+                    {item.media_type === 'video' && item.display_url ? <MediaVideo uri={item.display_url} style={{ width: 224, height: 168, borderRadius: 12 }} /> : null}
                     {!!item.body && <Text style={styles.messageText}>{item.body}</Text>}
                     <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}{item.sender_id === userId && item.read_at ? ' · पढ़ा' : ''}</Text>
                   </View>

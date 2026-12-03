@@ -1,4 +1,5 @@
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
 
 export default function PrimePlans() {
   function showPaymentPending(plan: string) {

@@ -1,2 +1,5 @@
 [functions.send-social-push]
 verify_jwt = true
+
+[functions.finance-workflow]
+verify_jwt = true

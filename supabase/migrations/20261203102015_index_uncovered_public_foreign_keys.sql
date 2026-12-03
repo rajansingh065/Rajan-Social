@@ -1,0 +1,42 @@
+-- Add leading-column indexes for public-schema foreign keys that had no
+-- usable covering index. This improves parent-row delete/update checks and
+-- common joins without changing row access or application behavior.
+CREATE INDEX IF NOT EXISTS idx_fk_ad_campaign_requests_advertiser_id ON public.ad_campaign_requests (advertiser_id);
+CREATE INDEX IF NOT EXISTS idx_fk_broadcast_channels_owner_id ON public.broadcast_channels (owner_id);
+CREATE INDEX IF NOT EXISTS idx_fk_broadcast_messages_owner_id ON public.broadcast_messages (owner_id);
+CREATE INDEX IF NOT EXISTS idx_fk_broadcast_subscribers_user_id ON public.broadcast_subscribers (user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_community_channel_posts_user_id ON public.community_channel_posts (user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_community_channels_created_by ON public.community_channels (created_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_ad_deliveries_recorded_by ON public.finance_ad_deliveries (recorded_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_advertisers_owner_user_id ON public.finance_advertisers (owner_user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_approval_events_reviewer_user_id ON public.finance_approval_events (reviewer_user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_campaign_creators_assigned_by ON public.finance_campaign_creators (assigned_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_campaign_status_events_campaign_id ON public.finance_campaign_status_events (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_campaign_status_events_changed_by ON public.finance_campaign_status_events (changed_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_campaigns_created_by ON public.finance_campaigns (created_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_campaigns_promoted_creator_user_id ON public.finance_campaigns (promoted_creator_user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_creator_expense_status_events_changed_by ON public.finance_creator_expense_status_events (changed_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_creator_expense_status_events_expense_id ON public.finance_creator_expense_status_events (expense_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_creator_expenses_campaign_id ON public.finance_creator_expenses (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_creator_expenses_submitted_by ON public.finance_creator_expenses (submitted_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_invoice_events_changed_by ON public.finance_invoice_events (changed_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_invoices_campaign_id ON public.finance_invoices (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_invoices_issued_by ON public.finance_invoices (issued_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_journals_actor_id ON public.finance_journals (actor_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_payment_events_campaign_id ON public.finance_payment_events (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_payment_events_recorded_by ON public.finance_payment_events (recorded_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_payment_status_events_changed_by ON public.finance_payment_status_events (changed_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_payment_status_events_payment_event_id ON public.finance_payment_status_events (payment_event_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_platform_expenses_recorded_by ON public.finance_platform_expenses (recorded_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_reconciliation_batches_imported_by ON public.finance_reconciliation_batches (imported_by);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_reconciliation_items_payment_event_id ON public.finance_reconciliation_items (payment_event_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_tax_entries_journal_id ON public.finance_tax_entries (journal_id);
+CREATE INDEX IF NOT EXISTS idx_fk_finance_tax_entries_recorded_by ON public.finance_tax_entries (recorded_by);
+CREATE INDEX IF NOT EXISTS idx_fk_owner_security_audit_actor_id ON public.owner_security_audit (actor_id);
+CREATE INDEX IF NOT EXISTS idx_fk_owner_security_audit_target_user_id ON public.owner_security_audit (target_user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_owner_staff_members_invited_by ON public.owner_staff_members (invited_by);
+CREATE INDEX IF NOT EXISTS idx_fk_post_tags_tagged_by ON public.post_tags (tagged_by);
+CREATE INDEX IF NOT EXISTS idx_fk_post_tags_tagged_user_id ON public.post_tags (tagged_user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_prime_entitlements_user_id ON public.prime_entitlements (user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_reel_boost_requests_post_id ON public.reel_boost_requests (post_id);
+CREATE INDEX IF NOT EXISTS idx_fk_reel_boost_requests_user_id ON public.reel_boost_requests (user_id);

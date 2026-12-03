@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
 import { supabase } from '../supabase';
 
 type LedgerRow = {
@@ -15,62 +16,67 @@ type CreatorStats = {
   followers: number;
 };
 
-function formatRupees(value: number) {
-  return '₹' + value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function formatAmount(value: string | number) {
+  const raw = String(value ?? '0').trim();
+  const negative = raw.startsWith('-');
+  const unsigned = negative ? raw.slice(1) : raw;
+  const [whole = '0', fraction = ''] = unsigned.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const exactFraction = fraction.replace(/0+$/, '');
+  return `₹${negative ? '-' : ''}${grouped}${exactFraction ? '.' + exactFraction : ''}`;
 }
 
 export default function CreatorEarnings({ userId }: { userId: string }) {
   const [stats, setStats] = useState<CreatorStats>({ posts: 0, views: 0, followers: 0 });
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
-  const [balance, setBalance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState('');
 
   const loadCreatorData = useCallback(async () => {
     setLoading(true);
     setErrorText('');
-    const [postsResult, followersResult, ledgerResult] = await Promise.all([
-      supabase.from('posts').select('id', { count: 'exact' }).eq('user_id', userId).limit(500),
-      supabase.from('follows').select('follower_id', { count: 'exact', head: true }).eq('following_id', userId),
-      supabase.from('wallet_ledger')
-        .select('amount,entry_type,description,created_at')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(20),
-    ]);
+    try {
+      const [postsResult, followersResult, ledgerResult] = await Promise.all([
+        supabase.from('posts').select('id', { count: 'exact' }).eq('user_id', userId).limit(500),
+        supabase.from('follows').select('follower_id', { count: 'exact', head: true }).eq('following_id', userId),
+        supabase.from('wallet_ledger')
+          .select('amount,entry_type,description,created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ]);
 
-    if (postsResult.error || followersResult.error || ledgerResult.error) {
-      setErrorText(postsResult.error?.message || followersResult.error?.message || ledgerResult.error?.message || 'डेटा लोड नहीं हुआ।');
+      const firstError = postsResult.error || followersResult.error || ledgerResult.error;
+      if (firstError) {
+        setErrorText(firstError.message);
+        return;
+      }
+
+      const postIds = (postsResult.data ?? []).map((post) => post.id);
+      let viewCount = 0;
+      if (postIds.length) {
+        const viewsResult = await supabase.from('post_views')
+          .select('post_id', { count: 'exact', head: true })
+          .in('post_id', postIds);
+        if (viewsResult.error) {
+          setErrorText(viewsResult.error.message);
+          return;
+        }
+        viewCount = viewsResult.count ?? 0;
+      }
+
+      const rows = (ledgerResult.data ?? []) as LedgerRow[];
+      setStats({
+        posts: postsResult.count ?? postIds.length,
+        views: viewCount,
+        followers: followersResult.count ?? 0,
+      });
+      setLedger(rows);
+    } catch (error) {
+      setErrorText(error instanceof Error ? error.message : 'नेटवर्क समस्या के कारण क्रिएटर डेटा लोड नहीं हुआ।');
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const postIds = (postsResult.data ?? []).map((post) => post.id);
-    let viewCount = 0;
-    if (postIds.length) {
-      const viewsResult = await supabase.from('post_views')
-        .select('post_id', { count: 'exact', head: true })
-        .in('post_id', postIds);
-      if (!viewsResult.error) viewCount = viewsResult.count ?? 0;
-    }
-
-    const rows = (ledgerResult.data ?? []) as LedgerRow[];
-    const calculatedBalance = rows.reduce((total, row) => {
-      const amount = Number(row.amount);
-      if (!Number.isFinite(amount)) return total;
-      if (['credit', 'earning', 'creator_earning'].includes(row.entry_type)) return total + amount;
-      if (['debit', 'withdrawal', 'purchase'].includes(row.entry_type)) return total - amount;
-      return total;
-    }, 0);
-
-    setStats({
-      posts: postsResult.count ?? postIds.length,
-      views: viewCount,
-      followers: followersResult.count ?? 0,
-    });
-    setLedger(rows);
-    setBalance(calculatedBalance);
-    setLoading(false);
   }, [userId]);
 
   useEffect(() => {
@@ -91,10 +97,10 @@ export default function CreatorEarnings({ userId }: { userId: string }) {
       </View>
 
       <View style={styles.balanceCard}>
-        <Text style={styles.balanceLabel}>वॉलेट लेजर का दर्ज बैलेंस</Text>
-        <Text style={styles.balance}>{formatRupees(balance)}</Text>
+        <Text style={styles.balanceLabel}>पुराना वॉलेट रिकॉर्ड</Text>
+        <Text style={styles.balance}>रीड-ओनली</Text>
         <Text style={styles.balanceNote}>
-          {ledger.length ? 'यह रकम केवल दर्ज लेजर एंट्री से निकाली गई है।' : 'अभी कोई कमाई एंट्री दर्ज नहीं है।'}
+          {ledger.length ? 'नीचे केवल हाल की 20 पुरानी एंट्री दिखाई जाती हैं; इसे कुल बैलेंस न मानें।' : 'अभी कोई पुरानी कमाई एंट्री दर्ज नहीं है।'}
         </Text>
         <View style={styles.payoutDisabled}>
           <Text style={styles.payoutDisabledText}>बैंक निकासी अभी बंद है · भुगतान सत्यापन और वयस्क की कानूनी सहायता बाकी है</Text>
@@ -150,7 +156,7 @@ export default function CreatorEarnings({ userId }: { userId: string }) {
               <Text style={styles.ledgerTitle}>{row.description || row.entry_type}</Text>
               <Text style={styles.ledgerDate}>{new Date(row.created_at).toLocaleString('hi-IN')}</Text>
             </View>
-            <Text style={styles.ledgerAmount}>{formatRupees(Number(row.amount) || 0)}</Text>
+            <Text style={styles.ledgerAmount}>{formatAmount(row.amount)}</Text>
           </View>
         ))
       )}
