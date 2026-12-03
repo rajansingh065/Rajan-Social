@@ -9,11 +9,11 @@ import {
   Platform,
   SafeAreaView,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import Text from './components/AppText';
+import TextInput from './components/AppTextInput';
 import type { Session } from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
 import Constants from 'expo-constants';

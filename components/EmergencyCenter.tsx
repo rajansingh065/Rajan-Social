@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { Alert, Linking, Platform, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Text from './AppText';
+import TextInput from './AppTextInput';
 
 type Contact = { name: string; phone: string };
 type SavedLocation = { latitude: number; longitude: number; capturedAt: string; accuracy: number | null };

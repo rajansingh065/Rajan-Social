@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Text from './AppText';
+import TextInput from './AppTextInput';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../supabase';
 import { sendSocialPush } from '../push';

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Text from './AppText';
+import TextInput from './AppTextInput';
 import { supabase } from '../supabase';
 import { sendSocialPush } from '../push';
 
