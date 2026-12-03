@@ -35,4 +35,6 @@ jobs:
       - name: Set up Deno for Edge Functions
         uses: denoland/setup-deno@v2
       - name: Check Supabase Edge Functions
-        run: deno check supabase/functions/send-social-push/index.ts
+        run: |
+          deno check supabase/functions/send-social-push/index.ts
+          deno check supabase/functions/finance-workflow/index.ts
