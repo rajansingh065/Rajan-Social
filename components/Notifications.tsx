@@ -66,6 +66,7 @@ export default function Notifications({ userId }: { userId: string }) {
 
   async function markRead(id: string) {
     const previous = items;
+    try {
     setItems((current) => current.map((item) => item.id === id ? { ...item, is_read: true } : item));
     const { data, error } = await supabase.from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
@@ -73,6 +74,11 @@ export default function Notifications({ userId }: { userId: string }) {
     if (error || !data) {
       setItems(previous);
       Alert.alert('नोटिफिकेशन अपडेट नहीं हुआ', error?.message ?? 'यह नोटिफिकेशन नहीं मिला या अनुमति उपलब्ध नहीं है।');
+      void loadNotifications(true);
+    }
+    } catch (caught) {
+      setItems(previous);
+      Alert.alert('नोटिफिकेशन अपडेट नहीं हुआ', caught instanceof Error ? caught.message : 'कनेक्शन में समस्या है।');
       void loadNotifications(true);
     }
   }
