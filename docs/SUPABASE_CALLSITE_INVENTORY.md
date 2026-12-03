@@ -44,7 +44,7 @@ Method: repository code search for `supabase.from`, `supabase.auth`, `supabase.s
 
 ## Live backend inventory (read-only inspection, 2026-12-03)
 
-- The connected Supabase project currently has **58 public tables**. The live schema includes core social tables plus additional feature groups: creator earnings/payouts, ads, community and broadcast channels, saved/archive/highlight/view/story interaction data, owner/staff security controls, student study features, support requests and daily tutor usage.
+- The connected Supabase project currently has **56 public base tables**; a fresh verbose catalog read found 338 columns and 128 foreign-key constraints, with RLS enabled on all 56. The live schema includes core social tables plus additional feature groups: creator earnings/payouts, ads, community and broadcast channels, saved/archive/highlight/view/story interaction data, owner/staff security controls, student study features, support requests and daily tutor usage.
 - The exact public table names were enumerated from the live project before any migration work. This repository's old `schema.sql` is explicitly a legacy starter and must not be used as the replacement schema.
 - Three active Edge Functions were listed: `send-social-push`, `jarvis-chat` and `study-tutor`.
 - **Important shared-project constraint:** JARVIS and its study-tutor backend functions also exist in this same Supabase project. Do not pause, delete, reset or replace the entire Supabase project as part of Rajan Social migration. A safe migration must leave JARVIS services intact and only move Rajan Social's dependencies once each feature has a tested replacement.
@@ -53,6 +53,6 @@ Method: repository code search for `supabase.from`, `supabase.auth`, `supabase.s
 
 ### Live public table names
 
-The 58 public tables returned by the read-only schema listing (names only; no user records copied):
+The 56 public tables returned by the read-only schema listing (names only; no user records copied):
 
 `profiles, posts, follows, post_likes, comments, stories, conversations, conversation_members, messages, notifications, business_profiles, products, orders, reports, blocks, wallet_ledger, saved_posts, archived_posts, archived_stories, story_highlights, story_highlight_items, post_views, push_tokens, story_views, story_reactions, story_replies, follow_requests, post_tags, prime_entitlements, not_interested_accounts, hidden_content, creator_earnings, creator_payout_requests, ad_campaign_requests, community_channels, community_channel_members, community_channel_posts, broadcast_channels, broadcast_subscribers, broadcast_messages, reel_boost_requests, login_devices, app_billing_settings, subscription_plan_catalog, platform_owner_registry, owner_staff_members, owner_security_audit, profile_private_settings, prime_launch_config, prime_early_access_grants, prime_feature_catalog, student_profiles, study_notes, study_tasks, support_requests, study_tutor_daily_usage`.
