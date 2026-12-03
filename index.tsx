@@ -115,10 +115,11 @@ export default function HomeScreen() {
   useEffect(() => {
     const userId = session?.user.id;
     if (!userId || Platform.OS === 'web') return;
+    const activeUserId = userId;
     let active = true;
     async function registerPushToken() {
       const { data: preferences } = await supabase.from('profiles')
-        .select('notifications_enabled').eq('id', userId).maybeSingle();
+        .select('notifications_enabled').eq('id', activeUserId).maybeSingle();
       if (preferences?.notifications_enabled === false) return;
       if (Platform.OS === 'android') {
         await ExpoNotifications.setNotificationChannelAsync('default', {
@@ -138,7 +139,7 @@ export default function HomeScreen() {
       if (!active) return;
       setCurrentPushToken(token);
       const { error } = await supabase.from('push_tokens').upsert({
-        user_id: userId, expo_push_token: token, device_label: Platform.OS,
+        user_id: activeUserId, expo_push_token: token, device_label: Platform.OS,
       }, { onConflict: 'expo_push_token' });
       if (error) console.warn('Push token save failed:', error.message);
     }
@@ -380,6 +381,7 @@ export default function HomeScreen() {
       const forPost = likeRows.filter((like) => like.post_id === post.id);
       return {
         ...post,
+        media_type: post.media_type === 'video' ? 'video' : post.media_type === 'text' ? 'text' : 'image',
         media_path: post.media_url,
         media_url: signedUrls[post.id] ?? post.media_url,
         author_name: (post as any).profiles?.full_name ?? (post as any).profiles?.username ?? 'Rajan Social सदस्य',
