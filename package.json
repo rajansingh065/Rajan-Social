@@ -8,6 +8,7 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "merge:resolve-target": "node scripts/merge-target-branch.mjs",
     "doctor": "npx expo-doctor",
     "eas:whoami": "npx eas-cli@latest whoami",
     "eas:init": "npx eas-cli@latest init",
