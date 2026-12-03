@@ -59,6 +59,7 @@ export default function HomeScreen() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [pendingPhone, setPendingPhone] = useState('');
   const [countryCode, setCountryCode] = useState('+91');
   const [otp, setOtp] = useState('');
   const [signupMode, setSignupMode] = useState(false);
@@ -391,11 +392,14 @@ export default function HomeScreen() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         phone: cleanPhone,
-        options: authMethod === 'whatsapp' ? { channel: 'whatsapp' } : { channel: 'sms' },
+        options: {
+          ...(authMethod === 'whatsapp' ? { channel: 'whatsapp' as const } : { channel: 'sms' as const }),
+          data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase() } : undefined,
+        },
       });
       if (error) setAuthMessage(error.message.toLowerCase().includes('phone provider') ? 'मोबाइल OTP सेवा अभी Supabase में चालू नहीं है। नंबर सही है, लेकिन SMS प्रदाता जोड़े और सक्रिय किए बिना OTP नहीं भेजा जा सकता।' : `OTP नहीं भेजा गया: ${error.message}`);
       else {
-        setPhone(cleanPhone);
+        setPendingPhone(cleanPhone);
         setOtp('');
         setOtpSent(true);
         setAuthMessage(`${authMethod === 'whatsapp' ? 'WhatsApp' : 'SMS'} OTP भेजने का अनुरोध सफल हुआ।`);
@@ -415,7 +419,7 @@ export default function HomeScreen() {
     }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: otp.trim(), type: 'sms' });
+      const { error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token: otp.trim(), type: 'sms' });
       if (error) setAuthMessage(`लॉगिन नहीं हुआ: ${error.message}`);
     } catch (error) {
       setAuthMessage(error instanceof Error ? error.message : 'OTP सत्यापित करते समय समस्या आई।');
