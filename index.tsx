@@ -58,6 +58,10 @@ export default function HomeScreen() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
+  const [signupMode, setSignupMode] = useState(false);
+  const [signupName, setSignupName] = useState('');
+  const [signupUsername, setSignupUsername] = useState('');
+  const [signupDob, setSignupDob] = useState('');
   const [authMethod, setAuthMethod] = useState<'email' | 'sms' | 'whatsapp' | 'backup'>('email');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -312,7 +316,11 @@ export default function HomeScreen() {
     }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail });
+      if (signupMode && (!signupName.trim() || !/^[a-z0-9._]{3,30}$/i.test(signupUsername.trim()) || !/^\d{4}-\d{2}-\d{2}$/.test(signupDob))) {
+        setAuthMessage('नाम, 3–30 अक्षर का यूज़रनेम और जन्मतिथि (YYYY-MM-DD) भरें।');
+        return;
+      }
+      const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail, options: { data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase(), date_of_birth: signupDob } : undefined } });
       if (error) {
         setAuthMessage(error.message.includes('535')
           ? 'ईमेल सर्वर की SMTP लॉगिन जानकारी अस्वीकार हुई (535)। OTP नहीं भेजा गया; सर्वर सेटिंग ठीक होने तक आगे नहीं बढ़ेगा।'
@@ -612,7 +620,13 @@ export default function HomeScreen() {
           <Text style={styles.logo}>RAJAN SOCIAL</Text>
           <Text style={styles.tagline}>दुनिया से जुड़ने का नया अंदाज़ 🌍</Text>
           <View style={styles.panel}>
-            <Text style={styles.heading}>{otpSent ? 'OTP डालें' : 'लॉगिन का तरीका चुनें'}</Text>
+            <Text style={styles.heading}>{otpSent ? 'OTP डालें' : signupMode ? 'नया अकाउंट बनाएँ' : 'लॉगिन का तरीका चुनें'}</Text>
+            {!otpSent && <TouchableOpacity onPress={() => { setSignupMode(!signupMode); setAuthMessage(''); }}><Text style={styles.link}>{signupMode ? 'पहले से अकाउंट है? लॉगिन करें' : 'नया अकाउंट बनाना है? साइन अप करें'}</Text></TouchableOpacity>}
+            {!otpSent && signupMode && <>
+              <TextInput style={styles.input} value={signupName} onChangeText={setSignupName} placeholder="पूरा नाम" autoCapitalize="words" />
+              <TextInput style={styles.input} value={signupUsername} onChangeText={setSignupUsername} placeholder="यूज़रनेम (जैसे rajan123)" autoCapitalize="none" />
+              <TextInput style={styles.input} value={signupDob} onChangeText={setSignupDob} placeholder="जन्मतिथि YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+            </>}
             {!otpSent && <View style={styles.authMethods}>
               {([['email', 'ईमेल'], ['sms', 'मोबाइल SMS'], ['whatsapp', 'WhatsApp']] as const).map(([method, label]) => (
                 <TouchableOpacity key={method} style={[styles.authMethodButton, authMethod === method && styles.authMethodActive]} onPress={() => { setAuthMethod(method); setOtpSent(false); setOtp(''); setAuthMessage(''); }}>
