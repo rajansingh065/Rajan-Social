@@ -67,22 +67,26 @@ export default function Notifications({ userId }: { userId: string }) {
   async function markRead(id: string) {
     const previous = items;
     setItems((current) => current.map((item) => item.id === id ? { ...item, is_read: true } : item));
-    const { error } = await supabase.from('notifications')
+    const { data, error } = await supabase.from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('id', id).eq('user_id', userId);
-    if (error) {
+      .eq('id', id).eq('user_id', userId).select('id').maybeSingle();
+    if (error || !data) {
       setItems(previous);
-      Alert.alert('नोटिफिकेशन अपडेट नहीं हुआ', error.message);
+      Alert.alert('नोटिफिकेशन अपडेट नहीं हुआ', error?.message ?? 'यह नोटिफिकेशन नहीं मिला या अनुमति उपलब्ध नहीं है।');
+      void loadNotifications(true);
     }
   }
 
   async function markAllRead() {
     setMarking(true);
-    const { error } = await supabase.from('notifications')
+    const { data, error } = await supabase.from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('user_id', userId).eq('is_read', false);
+      .eq('user_id', userId).eq('is_read', false).select('id');
     setMarking(false);
-    if (error) Alert.alert('अपडेट नहीं हुआ', error.message);
+    if (error || (!data?.length && unread > 0)) {
+      Alert.alert('अपडेट नहीं हुआ', error?.message ?? 'नोटिफिकेशन अपडेट नहीं हुए। कृपया दोबारा कोशिश करें।');
+      void loadNotifications(true);
+    }
     else setItems((current) => current.map((item) => ({ ...item, is_read: true })));
   }
 
