@@ -307,7 +307,7 @@ export default function HomeScreen() {
     let error: { message: string } | null = null;
     if (authMethod === 'email') {
       const cleanEmail = email.trim().toLowerCase();
-      if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         setBusy(false);
         Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
         return;
@@ -316,9 +316,9 @@ export default function HomeScreen() {
       error = result.error;
       if (!error) setEmail(cleanEmail);
     } else {
-      const rawPhone = phone.trim().replace(/[\\s()-]/g, '');
-      const cleanPhone = /^\\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
-      if (!/^\\+[1-9]\\d{7,14}$/.test(cleanPhone)) {
+      const rawPhone = phone.trim().replace(/[\s()-]/g, '');
+      const cleanPhone = /^\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
+      if (!/^\+[1-9]\d{7,14}$/.test(cleanPhone)) {
         setBusy(false);
         Alert.alert('मोबाइल नंबर जाँचें', 'देश कोड सहित सही नंबर लिखें, जैसे +919876543210।');
         return;
@@ -342,7 +342,7 @@ export default function HomeScreen() {
   }
 
   async function verifyCode() {
-    if (!/^\\d{6}$/.test(otp.trim())) {
+    if (!/^\d{6}$/.test(otp.trim())) {
       Alert.alert('OTP जाँचें', '6 अंकों का OTP डालें।');
       return;
     }
