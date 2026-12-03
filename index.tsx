@@ -263,7 +263,12 @@ export default function HomeScreen() {
         return;
       }
     }
-    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name, username: username || null, bio: bio || null, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
+    const cleanUsername = username.trim().toLowerCase();
+    if (cleanUsername && !/^[a-z0-9._]{3,30}$/.test(cleanUsername)) {
+      Alert.alert('यूज़रनेम सही नहीं है', 'यूज़रनेम 3 से 30 अक्षरों का हो और उसमें केवल a-z, 0-9, dot या underscore हों।');
+      return;
+    }
+    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name.trim(), username: cleanUsername || null, bio: bio.trim() || null, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
     setProfileBusy(false);
     if (error) {
       if (newlyUploadedAvatarPath) await supabase.storage.from('avatars').remove([newlyUploadedAvatarPath]);
