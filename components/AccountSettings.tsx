@@ -49,11 +49,20 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
     setSettings((current) => ({ ...current, [key]: value }));
     setSavingKey(key);
     const patch = { [key]: value } as unknown as Database['public']['Tables']['profiles']['Update'];
-    const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('id').maybeSingle();
-    setSavingKey(null);
-    if (error || !data) {
+    let saveError: string | null = null;
+    let saved = false;
+    try {
+      const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('id').maybeSingle();
+      saveError = error?.message ?? null;
+      saved = Boolean(data);
+    } catch (caught) {
+      saveError = caught instanceof Error ? caught.message : 'नेटवर्क समस्या हुई। कृपया दोबारा कोशिश करें।';
+    } finally {
+      setSavingKey(null);
+    }
+    if (saveError || !saved) {
       setSettings((current) => ({ ...current, [key]: previous }));
-      Alert.alert('सेटिंग सेव नहीं हुई', error?.message ?? 'आपकी प्रोफाइल अपडेट नहीं हुई। कृपया दोबारा लॉगिन करके फिर कोशिश करें।');
+      Alert.alert('सेटिंग सेव नहीं हुई', saveError ?? 'आपकी प्रोफाइल अपडेट नहीं हुई। कृपया दोबारा लॉगिन करके फिर कोशिश करें।');
     } else if (key === 'data_saver_enabled') {
       onDataSaverPreferenceChange?.(value as boolean);
     } else if (key === 'notifications_enabled') {
