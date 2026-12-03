@@ -30,6 +30,16 @@ export async function buildApp(): Promise<FastifyInstance> {
     status: 'ok',
   }));
 
+  app.get('/', async () => ({
+    name: 'Rajan Social API',
+    status: 'running',
+    endpoints: {
+      health: '/health',
+      readiness: '/ready',
+    },
+    note: 'Backend foundation preview only. Authentication and social features are not enabled yet.',
+  }));
+
   app.get('/ready', async (_request, reply) => {
     const databaseReady = await checkDatabase();
     if (!databaseReady) {
