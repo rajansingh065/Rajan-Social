@@ -79,15 +79,21 @@ export default function Notifications({ userId }: { userId: string }) {
 
   async function markAllRead() {
     setMarking(true);
+    try {
     const { data, error } = await supabase.from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('user_id', userId).eq('is_read', false).select('id');
-    setMarking(false);
     if (error || (!data?.length && unread > 0)) {
       Alert.alert('अपडेट नहीं हुआ', error?.message ?? 'नोटिफिकेशन अपडेट नहीं हुए। कृपया दोबारा कोशिश करें।');
       void loadNotifications(true);
     }
     else setItems((current) => current.map((item) => ({ ...item, is_read: true })));
+    } catch (caught) {
+      Alert.alert('अपडेट नहीं हुआ', caught instanceof Error ? caught.message : 'कनेक्शन में समस्या है। कृपया दोबारा कोशिश करें।');
+      void loadNotifications(true);
+    } finally {
+      setMarking(false);
+    }
   }
 
   const unread = items.filter((item) => !item.is_read).length;
