@@ -651,6 +651,7 @@ export default function HomeScreen() {
                 style={styles.input}
               />
             ) : !otpSent && (authMethod === 'sms' || authMethod === 'whatsapp') ? (
+              <>
               <View style={styles.phoneRow}>
                 <TextInput value={countryCode} onChangeText={(value) => setCountryCode(value.startsWith('+') ? value.replace(/[^+\d]/g, '') : '+' + value.replace(/\D/g, ''))} placeholder="+91" placeholderTextColor="#888" keyboardType="phone-pad" style={[styles.input, styles.countryCodeInput]} maxLength={5} />
                 <TextInput value={phone} onChangeText={(value) => setPhone(value.replace(/\D/g, ''))} placeholder="मोबाइल नंबर" placeholderTextColor="#888" keyboardType="phone-pad" style={[styles.input, styles.phoneNumberInput]} />
@@ -658,6 +659,7 @@ export default function HomeScreen() {
               <View style={styles.countryQuickRow}>
                 {['+91', '+1', '+44', '+977', '+880', '+971'].map((code) => <TouchableOpacity key={code} onPress={() => setCountryCode(code)} style={[styles.countryQuickButton, countryCode === code && styles.authMethodActive]}><Text style={styles.authMethodText}>{code}</Text></TouchableOpacity>)}
               </View>
+              </>
             ) : (
               <TextInput
                 value={otp}
