@@ -17,7 +17,6 @@
     "build:ios:production": "npx eas-cli@latest build --platform ios --profile production",
     "export:android": "npx expo export --platform android",
     "export:ios": "npx expo export --platform ios",
-    "restore:lock": "git restore -- package-lock.json",
     "preview:web": "node scripts/preview-server.mjs",
     "prepreview:web": "npx expo export --platform web"
   },
