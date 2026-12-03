@@ -344,7 +344,7 @@ Deno.serve(async (req: Request) => {
       if (!owner) return reply(403, { error: "Platform owner access required" });
       await requireStepUp(token);
       const taxPeriod = cleanText(body.tax_period, 10);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(taxPeriod) || Number.isNaN(Date.parse(taxPeriod + "T00:00:00Z"))) throw new Error("Invalid tax_period");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(taxPeriod) || Number.isNaN(Date.parse(taxPeriod + "T00:00:00Z"))) throw new Error("Invalid tax_period");
       if (body.journal_id != null && !isUuid(body.journal_id)) throw new Error("Invalid journal_id");
       const result = await rpc("finance_record_tax_entry_atomic", {
         p_actor_user_id: actorId,
