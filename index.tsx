@@ -32,9 +32,11 @@ import Notifications from './components/Notifications';
 import MediaVideo from './components/MediaVideo';
 import { sendSocialPush } from './push';
 
-ExpoNotifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
-});
+if (Platform.OS !== 'web') {
+  ExpoNotifications.setNotificationHandler({
+    handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
+  });
+}
 
 type Post = {
   id: string;
