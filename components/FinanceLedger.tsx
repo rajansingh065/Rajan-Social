@@ -39,6 +39,44 @@ type AdvertiserRow = {
   total_pending_rupees: string | number;
 };
 
+type InvoiceRow = {
+  invoice_id: string;
+  invoice_number: string;
+  subtotal: string | number;
+  tax_amount: string | number;
+  total_amount: string | number;
+  latest_status: string | null;
+  issued_at: string;
+};
+
+type ExpenseSummaryRow = {
+  expense_month: string;
+  expense_category: string;
+  expense_count: number;
+  total_amount: string | number;
+  total_tax_amount: string | number;
+};
+
+type TaxSummaryRow = {
+  tax_period: string;
+  tax_type: string;
+  direction: string;
+  entry_count: number;
+  total_taxable_amount: string | number;
+  total_tax_amount: string | number;
+};
+
+type ReconciliationRow = {
+  batch_id: string;
+  provider_name: string;
+  statement_date: string;
+  item_count: number;
+  needs_review_count: number;
+  unmatched_count: number;
+  mismatch_count: number;
+  duplicate_count: number;
+};
+
 function amount(value: string | number | null | undefined) {
   const raw = String(value ?? '0').trim();
   const negative = raw.startsWith('-');
@@ -57,13 +95,17 @@ export default function FinanceLedger({ userId }: { userId: string }) {
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
   const [creatorRows, setCreatorRows] = useState<CreatorRow[]>([]);
   const [advertiserRows, setAdvertiserRows] = useState<AdvertiserRow[]>([]);
+  const [invoiceRows, setInvoiceRows] = useState<InvoiceRow[]>([]);
+  const [expenseRows, setExpenseRows] = useState<ExpenseSummaryRow[]>([]);
+  const [taxRows, setTaxRows] = useState<TaxSummaryRow[]>([]);
+  const [reconciliationRows, setReconciliationRows] = useState<ReconciliationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     setErrorText('');
-    const [campaignResult, creatorResult, advertiserResult] = await Promise.all([
+    const [campaignResult, creatorResult, advertiserResult, invoiceResult, expenseResult, taxResult, reconciliationResult] = await Promise.all([
       supabase.from('finance_campaign_financial_summary')
         .select('*')
         .order('created_at', { ascending: false })
@@ -76,9 +118,14 @@ export default function FinanceLedger({ userId }: { userId: string }) {
         .select('*')
         .eq('owner_user_id', userId)
         .limit(50),
+      supabase.from('finance_invoice_summary').select('*').order('issued_at', { ascending: false }).limit(50),
+      supabase.from('finance_platform_expense_summary').select('*').order('expense_month', { ascending: false }).limit(50),
+      supabase.from('finance_tax_period_summary').select('*').order('tax_period', { ascending: false }).limit(50),
+      supabase.from('finance_reconciliation_summary').select('*').order('statement_date', { ascending: false }).limit(50),
     ]);
 
-    const firstError = campaignResult.error || creatorResult.error || advertiserResult.error;
+    const firstError = campaignResult.error || creatorResult.error || advertiserResult.error ||
+      invoiceResult.error || expenseResult.error || taxResult.error || reconciliationResult.error;
     if (firstError) {
       setErrorText(firstError.message);
       setLoading(false);
@@ -88,6 +135,10 @@ export default function FinanceLedger({ userId }: { userId: string }) {
     setCampaigns((campaignResult.data ?? []) as CampaignRow[]);
     setCreatorRows((creatorResult.data ?? []) as CreatorRow[]);
     setAdvertiserRows((advertiserResult.data ?? []) as AdvertiserRow[]);
+    setInvoiceRows((invoiceResult.data ?? []) as InvoiceRow[]);
+    setExpenseRows((expenseResult.data ?? []) as ExpenseSummaryRow[]);
+    setTaxRows((taxResult.data ?? []) as TaxSummaryRow[]);
+    setReconciliationRows((reconciliationResult.data ?? []) as ReconciliationRow[]);
     setLoading(false);
   }, [userId]);
 
@@ -159,6 +210,60 @@ export default function FinanceLedger({ userId }: { userId: string }) {
                 <Text style={styles.amountLabel}>प्राप्त / भेजा</Text>
                 <Text style={styles.amountValue}>{amount(row.inbound_settled_rupees)} / {amount(row.outbound_settled_rupees)}</Text>
               </View>
+            </View>
+          ))}
+        </>
+      )}
+
+      {invoiceRows.length > 0 && (
+        <>
+          <Text style={styles.section}>इनवॉइस रिकॉर्ड</Text>
+          {invoiceRows.map((row) => (
+            <View key={row.invoice_id} style={styles.summaryCard}>
+              <Text style={styles.cardTitle}>{row.invoice_number}</Text>
+              <Text style={styles.line}>स्थिति: {row.latest_status ?? 'ड्राफ्ट'}</Text>
+              <Text style={styles.line}>बेस रकम: {amount(row.subtotal)} · टैक्स: {amount(row.tax_amount)}</Text>
+              <Text style={styles.line}>कुल इनवॉइस: {amount(row.total_amount)}</Text>
+            </View>
+          ))}
+        </>
+      )}
+
+      {expenseRows.length > 0 && (
+        <>
+          <Text style={styles.section}>प्लेटफॉर्म खर्च सारांश</Text>
+          {expenseRows.map((row, index) => (
+            <View key={row.expense_month + row.expense_category + index} style={styles.summaryCard}>
+              <Text style={styles.cardTitle}>{row.expense_category} · {row.expense_month}</Text>
+              <Text style={styles.line}>एंट्री: {count(row.expense_count)}</Text>
+              <Text style={styles.line}>कुल खर्च: {amount(row.total_amount)} · टैक्स: {amount(row.total_tax_amount)}</Text>
+            </View>
+          ))}
+        </>
+      )}
+
+      {taxRows.length > 0 && (
+        <>
+          <Text style={styles.section}>टैक्स अवधि सारांश</Text>
+          {taxRows.map((row, index) => (
+            <View key={row.tax_period + row.tax_type + row.direction + index} style={styles.summaryCard}>
+              <Text style={styles.cardTitle}>{row.tax_type} · {row.tax_period}</Text>
+              <Text style={styles.line}>प्रकार: {row.direction} · एंट्री: {count(row.entry_count)}</Text>
+              <Text style={styles.line}>टैक्स योग्य रकम: {amount(row.total_taxable_amount)}</Text>
+              <Text style={styles.line}>दर्ज टैक्स: {amount(row.total_tax_amount)}</Text>
+            </View>
+          ))}
+        </>
+      )}
+
+      {reconciliationRows.length > 0 && (
+        <>
+          <Text style={styles.section}>बैंक/पेमेंट स्टेटमेंट मिलान</Text>
+          {reconciliationRows.map((row) => (
+            <View key={row.batch_id} style={styles.summaryCard}>
+              <Text style={styles.cardTitle}>{row.provider_name} · {row.statement_date}</Text>
+              <Text style={styles.line}>कुल आइटम: {count(row.item_count)} · जाँच बाकी: {count(row.needs_review_count)}</Text>
+              <Text style={styles.line}>बिना मिलान: {count(row.unmatched_count)} · रकम अंतर: {count(row.mismatch_count)} · डुप्लीकेट: {count(row.duplicate_count)}</Text>
             </View>
           ))}
         </>
