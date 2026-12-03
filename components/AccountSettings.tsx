@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { supabase } from '../supabase';
+import type { Database } from '../types/database.types';
 
 type Settings = {
   is_private: boolean;
@@ -45,7 +46,8 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
     const previous = settings[key];
     setSettings((current) => ({ ...current, [key]: value }));
     setSavingKey(key);
-    const { error } = await supabase.from('profiles').update({ [key]: value }).eq('id', userId);
+    const patch = { [key]: value } as unknown as Database['public']['Tables']['profiles']['Update'];
+    const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
     setSavingKey(null);
     if (error) {
       setSettings((current) => ({ ...current, [key]: previous }));
