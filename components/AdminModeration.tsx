@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
 import { supabase } from '../supabase';
 
 type Report = { id: string; target_type: string; target_id: string; reason: string; status: string; created_at: string };
