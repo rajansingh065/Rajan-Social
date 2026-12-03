@@ -374,7 +374,7 @@ export default function HomeScreen() {
         phone: cleanPhone,
         options: authMethod === 'whatsapp' ? { channel: 'whatsapp' } : { channel: 'sms' },
       });
-      if (error) setAuthMessage(`OTP नहीं भेजा गया: ${error.message}`);
+      if (error) setAuthMessage(error.message.toLowerCase().includes('phone provider') ? 'मोबाइल OTP सेवा अभी Supabase में चालू नहीं है। नंबर सही है, लेकिन SMS प्रदाता जोड़े और सक्रिय किए बिना OTP नहीं भेजा जा सकता।' : `OTP नहीं भेजा गया: ${error.message}`);
       else {
         setPhone(cleanPhone);
         setOtp('');
@@ -657,7 +657,7 @@ export default function HomeScreen() {
                 <TextInput value={phone} onChangeText={(value) => setPhone(value.replace(/\D/g, ''))} placeholder="मोबाइल नंबर" placeholderTextColor="#888" keyboardType="phone-pad" style={[styles.input, styles.phoneNumberInput]} />
               </View>
               <View style={styles.countryQuickRow}>
-                {['+91', '+1', '+44', '+977', '+880', '+971'].map((code) => <TouchableOpacity key={code} onPress={() => setCountryCode(code)} style={[styles.countryQuickButton, countryCode === code && styles.authMethodActive]}><Text style={styles.authMethodText}>{code}</Text></TouchableOpacity>)}
+                {[['भारत','+91'],['अमेरिका/कनाडा','+1'],['यूके','+44'],['नेपाल','+977'],['बांग्लादेश','+880'],['UAE','+971']].map(([country, code]) => <TouchableOpacity key={code} onPress={() => setCountryCode(code)} style={[styles.countryQuickButton, countryCode === code && styles.authMethodActive]}><Text style={styles.authMethodText}>{country} {code}</Text></TouchableOpacity>)}
               </View>
               </>
             ) : (
