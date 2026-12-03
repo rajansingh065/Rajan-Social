@@ -74,12 +74,13 @@ Three reporting views are available: `finance_campaign_financial_summary`, `fina
 - Added service-role-only atomic RPCs for campaign creation + initial status, creator assignment, daily delivery evidence, creator expense submission + status, expense review, campaign status history, and balanced journal posting.
 - Journal posting requires 2–100 balanced lines, INR, owner registry membership, and a unique idempotency key. A SHA-256 request hash prevents the same idempotency key being reused with different journal lines. The unique constraint handles concurrent duplicate requests.
 - Expense review cannot mark an expense as reimbursed. Reimbursement is not a status that this system may claim until a separately verified settlement integration exists.
-- Deployed Edge Function `finance-workflow`, version 4, with JWT verification enabled. It verifies the user session, keeps the service-role key server-side, checks owner membership, and requires an AAL2 session for owner-only actions.
+- Deployed Edge Function `finance-workflow`, version 5, with JWT verification enabled. It verifies the user session, keeps the service-role key server-side, checks owner membership, and requires an AAL2 session for owner-only actions.
 - Added a read-only `FinanceLedger` app component and mounted it under the signed-in home screen. It reads the three reporting views and displays exact database decimal strings without converting currency to JavaScript floating-point values.
 
 ## Finance workflow actions
 
 The Edge Function accepts authenticated POST JSON actions:
+- `get_evidence_url` (owner-only cross-user evidence access uses a 5-minute signed URL and checks that the object is linked to a finance record)
 - `create_advertiser`
 - `create_campaign`
 - `assign_creator`
