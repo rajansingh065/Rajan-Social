@@ -397,7 +397,12 @@ export default function HomeScreen() {
           data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase() } : undefined,
         },
       });
-      if (error) setAuthMessage(error.message.toLowerCase().includes('phone provider') ? 'मोबाइल OTP सेवा अभी Supabase में चालू नहीं है। नंबर सही है, लेकिन SMS प्रदाता जोड़े और सक्रिय किए बिना OTP नहीं भेजा जा सकता।' : `OTP नहीं भेजा गया: ${error.message}`);
+      if (error) {
+        const normalizedError = error.message.toLowerCase().replace(/[_-]+/g, ' ');
+        setAuthMessage(normalizedError.includes('phone provider') || normalizedError.includes('phone sms')
+          ? 'मोबाइल OTP सेवा अभी Supabase में चालू नहीं है। नंबर सही है, लेकिन SMS प्रदाता जोड़कर सक्रिय किए बिना OTP नहीं भेजा जा सकता।'
+          : `OTP नहीं भेजा गया: ${error.message}`);
+      }
       else {
         setPendingPhone(cleanPhone);
         setOtp('');
