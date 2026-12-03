@@ -97,3 +97,49 @@ REVOKE ALL ON TABLE public.platform_owner_registry FROM PUBLIC, anon, authentica
 GRANT SELECT ON TABLE public.platform_owner_registry TO service_role;
 
 REVOKE ALL ON FUNCTION public.request_creator_payout(bigint) FROM PUBLIC, anon, authenticated;
+
+
+-- Final actor-parameterized helper definitions. Policies pass (SELECT auth.uid())
+-- so auth.uid() is evaluated once per statement rather than once per row.
+CREATE OR REPLACE FUNCTION private.finance_is_owner(p_actor_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+  SELECT p_actor_user_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.platform_owner_registry o WHERE o.owner_id=p_actor_user_id
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION private.finance_can_view_campaign(p_campaign_id uuid,p_actor_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+  SELECT private.finance_is_owner(p_actor_user_id)
+    OR EXISTS (
+      SELECT 1 FROM public.finance_campaigns c
+      JOIN public.finance_advertisers a ON a.id=c.advertiser_id
+      WHERE c.id=p_campaign_id AND a.owner_user_id=p_actor_user_id
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.finance_campaign_creators cc
+      WHERE cc.campaign_id=p_campaign_id AND cc.creator_user_id=p_actor_user_id
+    )
+$$;
+
+CREATE OR REPLACE FUNCTION private.finance_can_view_journal(p_journal_id uuid,p_actor_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+  SELECT private.finance_is_owner(p_actor_user_id)
+    OR EXISTS (
+      SELECT 1 FROM public.finance_journal_lines l
+      WHERE l.journal_id=p_journal_id AND l.party_user_id=p_actor_user_id
+    )
+$$;
+
+REVOKE ALL ON FUNCTION private.finance_is_owner(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.finance_can_view_campaign(uuid,uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.finance_can_view_journal(uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.finance_is_owner(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.finance_can_view_campaign(uuid,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.finance_can_view_journal(uuid,uuid) TO authenticated;
+DROP FUNCTION IF EXISTS private.finance_is_owner();
+DROP FUNCTION IF EXISTS private.finance_can_view_campaign(uuid);
+DROP FUNCTION IF EXISTS private.finance_can_view_journal(uuid);
