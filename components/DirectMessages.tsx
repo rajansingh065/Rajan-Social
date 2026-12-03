@@ -233,7 +233,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
       if (unreadIds.length) {
         const readAt = new Date().toISOString();
         const { error: readError } = await supabase.from('messages').update({ read_at: readAt })
-          .in('id', unreadIds).eq('read_at', null);
+          .in('id', unreadIds).is('read_at', null);
         if (readError && !silent) Alert.alert('रीड रिसीट अपडेट नहीं हुआ', readError.message);
         displayRows = rows.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message);
       }
