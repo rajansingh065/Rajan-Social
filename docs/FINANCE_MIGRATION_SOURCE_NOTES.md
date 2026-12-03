@@ -8,3 +8,5 @@ The live database already contains the earlier finance foundation migrations (20
 - `finance-security-hardening.sql`: final owner-helper, audit-chain-head, legacy payout disablement, and wallet-summary security changes.
 - `finance-workflow-final-functions.sql`: final service-role-only atomic RPC definitions and grants.
 - `supabase/functions/finance-workflow/index.ts`: deployed authenticated Edge Function source.
+
+- `finance-reporting-views.sql`: the four additional security-invoker reporting views for invoices, operating expenses, tax periods, and reconciliation batches.
