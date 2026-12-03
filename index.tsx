@@ -62,7 +62,6 @@ export default function HomeScreen() {
   const [signupMode, setSignupMode] = useState(false);
   const [signupName, setSignupName] = useState('');
   const [signupUsername, setSignupUsername] = useState('');
-  const [signupDob, setSignupDob] = useState('');
   const [authMethod, setAuthMethod] = useState<'email' | 'sms' | 'whatsapp' | 'backup'>('email');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -317,11 +316,11 @@ export default function HomeScreen() {
     }
     setBusy(true);
     try {
-      if (signupMode && (!signupName.trim() || !/^[a-z0-9._]{3,30}$/i.test(signupUsername.trim()) || !/^\d{4}-\d{2}-\d{2}$/.test(signupDob))) {
-        setAuthMessage('नाम, 3–30 अक्षर का यूज़रनेम और जन्मतिथि (YYYY-MM-DD) भरें।');
+      if (signupMode && (!signupName.trim() || !/^[a-z0-9._]{3,30}$/i.test(signupUsername.trim()))) {
+        setAuthMessage('पूरा नाम भरें और यूज़रनेम 3 से 30 अक्षरों का रखें।');
         return;
       }
-      const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail, options: { data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase(), date_of_birth: signupDob } : undefined } });
+      const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail, options: { data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase() } : undefined } });
       if (error) {
         setAuthMessage(error.message.includes('535')
           ? 'ईमेल सर्वर की SMTP लॉगिन जानकारी अस्वीकार हुई (535)। OTP नहीं भेजा गया; सर्वर सेटिंग ठीक होने तक आगे नहीं बढ़ेगा।'
@@ -626,7 +625,6 @@ export default function HomeScreen() {
             {!otpSent && signupMode && <>
               <TextInput style={styles.input} value={signupName} onChangeText={setSignupName} placeholder="पूरा नाम" autoCapitalize="words" />
               <TextInput style={styles.input} value={signupUsername} onChangeText={setSignupUsername} placeholder="यूज़रनेम (जैसे rajan123)" autoCapitalize="none" />
-              <TextInput style={styles.input} value={signupDob} onChangeText={setSignupDob} placeholder="जन्मतिथि YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
             </>}
             {!otpSent && <View style={styles.authMethods}>
               {([['email', 'ईमेल'], ['sms', 'मोबाइल SMS'], ['whatsapp', 'WhatsApp']] as const).map(([method, label]) => (
