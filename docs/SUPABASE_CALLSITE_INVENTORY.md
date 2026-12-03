@@ -40,3 +40,12 @@ Method: repository code search for `supabase.from`, `supabase.auth`, `supabase.s
 - Never replace the current database with a guessed schema. The repository's legacy `schema.sql` explicitly says it is not executable against the evolved live database.
 - Never perform destructive production migration or data deletion as part of a preview task.
 - Report each external dependency and the exact feature it provides. Do not label the product "fully independent" until the old client calls, old backend, push dispatch and operational hosting dependencies are actually replaced and verified.
+
+
+## Live backend inventory (read-only inspection, 2026-12-03)
+
+- The connected Supabase project currently has **58 public tables**. The live schema includes core social tables plus additional feature groups: creator earnings/payouts, ads, community and broadcast channels, saved/archive/highlight/view/story interaction data, owner/staff security controls, student study features, support requests and daily tutor usage.
+- The exact public table names were enumerated from the live project before any migration work. This repository's old `schema.sql` is explicitly a legacy starter and must not be used as the replacement schema.
+- Three active Edge Functions were listed: `send-social-push`, `jarvis-chat` and `study-tutor`.
+- **Important shared-project constraint:** JARVIS and its study-tutor backend functions also exist in this same Supabase project. Do not pause, delete, reset or replace the entire Supabase project as part of Rajan Social migration. A safe migration must leave JARVIS services intact and only move Rajan Social's dependencies once each feature has a tested replacement.
+- The live table inventory is broader than the first-pass UI call-site search. The full migration scope must include tables and server functions used by every currently shipped feature, not just the visible feed/chat screens.
