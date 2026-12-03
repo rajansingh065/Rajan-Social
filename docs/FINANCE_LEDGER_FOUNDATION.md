@@ -1,6 +1,6 @@
 # Rajan Social — Finance Ledger Foundation
 
-Status: additive database foundation applied to Supabase project `rajan social` (project ref `shctljlyjkthyqqnvooa`). This is database groundwork only. The app screens, server workflows, provider integration, and real payouts are not complete.
+Status: finance database foundation and authenticated recordkeeping workflows are deployed to Supabase project `rajan social` (project ref `shctljlyjkthyqqnvooa`). The read-only finance dashboard is mounted in the Expo app source. Full device testing, migration-source reconciliation, backup/restore drills, and external accounting review are still pending.
 
 ## Goals
 
@@ -74,7 +74,7 @@ Three reporting views are available: `finance_campaign_financial_summary`, `fina
 - Added service-role-only atomic RPCs for campaign creation + initial status, creator assignment, daily delivery evidence, creator expense submission + status, expense review, campaign status history, and balanced journal posting.
 - Journal posting requires 2–100 balanced lines, INR, owner registry membership, and a unique idempotency key. A SHA-256 request hash prevents the same idempotency key being reused with different journal lines. The unique constraint handles concurrent duplicate requests.
 - Expense review cannot mark an expense as reimbursed. Reimbursement is not a status that this system may claim until a separately verified settlement integration exists.
-- Deployed Edge Function `finance-workflow`, version 5, with JWT verification enabled. It verifies the user session, keeps the service-role key server-side, checks owner membership, and requires an AAL2 session for owner-only actions.
+- Deployed Edge Function `finance-workflow`, version 6, with JWT verification enabled. It verifies the user session, keeps the service-role key server-side, checks owner membership, and requires an AAL2 session for owner-only actions.
 - Added a read-only `FinanceLedger` app component and mounted it under the signed-in home screen. It reads the three reporting views and displays exact database decimal strings without converting currency to JavaScript floating-point values.
 
 ## Finance workflow actions
@@ -99,11 +99,11 @@ Money amounts must be supplied as decimal strings (up to 12 decimal places). The
 
 ## Verification and remaining limitations
 
-- Edge Function is ACTIVE at version 3 with JWT verification enabled.
+- Edge Function is ACTIVE at version 6 with JWT verification enabled.
 - The finance RPCs are executable by `service_role` only; checks show `anon` and `authenticated` have no EXECUTE permission on those RPCs.
 - The finance helper functions are no longer in the exposed `public` schema. Remaining security-advisor warnings are from pre-existing non-finance app functions, plus the project-wide leaked-password protection setting.
 - The audit chain is still empty because no real/sample financial records have been inserted. The hash-chain head remains the all-zero initial hash.
-- The app dashboard source has been committed, but it has not yet been typechecked or run on an Android device. The previous development sandbox ran out of Node heap; do not claim device verification.
+- The read-only finance dashboard source is mounted in the signed-in app home screen. It has not yet passed a clean typecheck or been run on a physical Android device. The previous development sandbox ran out of Node heap; do not claim device verification.
 - The existing repository migration folder contains only nine earlier social migrations while the connected database has many more historical migrations. The four original finance foundation migrations were applied before their SQL source was committed. This migration-history drift must be reconciled before claiming a clean, reproducible full database rebuild.
 - Independent encrypted offsite backups, externally signed audit checkpoints, backup-restore drills, invoice/tax workflows, provider statement import automation, and accountant review remain pending.
 - No payment provider is connected. No money has been collected, held, transferred, refunded, or paid out.
@@ -134,3 +134,13 @@ Money amounts must be supplied as decimal strings (up to 12 decimal places). The
 ## Reporting views added
 
 The reporting layer now includes seven `security_invoker=true` views: campaign financial summary, creator account summary, advertiser account summary, invoice status summary, platform expense summary, tax-period summary, and reconciliation summary. They inherit underlying table RLS and are read-only to authenticated clients. The app's FinanceLedger panel displays available summaries without calculating money from JavaScript floating-point values.
+
+
+## Latest engineering updates — 2026-12-03
+
+- Generated and committed current Supabase TypeScript schema types at `types/database.types.ts`, including all seven finance reporting views and the private audit-chain control schema.
+- Typed the app's Supabase client with the generated `Database` type.
+- Fixed the tax-period date validator in `finance-workflow`; valid ISO dates such as `2026-12-03` are accepted. The corrected function is deployed as version 6 with JWT verification still enabled.
+- Added a GitHub Actions TypeScript validation workflow and a finance workflow test plan. The first run exposed package-lock drift: `package.json` and `package-lock.json` are not currently in sync. CI was adjusted to resolve dependencies with `npm install` before typechecking; a committed, reproducible lockfile update is still required.
+- Fixed the creator earnings INR grouping expression.
+- Verified all seven finance reporting views exist in the connected database. No sample or real financial rows were inserted during these checks.
