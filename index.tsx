@@ -26,6 +26,7 @@ import AdminModeration from './components/AdminModeration';
 import AccountSettings from './components/AccountSettings';
 import PrimePlans from './components/PrimePlans';
 import CreatorEarnings from './components/CreatorEarnings';
+import FinanceLedger from './components/FinanceLedger';
 import EmergencyCenter from './components/EmergencyCenter';
 import Notifications from './components/Notifications';
 import MediaVideo from './components/MediaVideo';
@@ -612,6 +613,7 @@ export default function HomeScreen() {
       </View>
       <PrimePlans />
       <CreatorEarnings userId={session.user.id} />
+      <FinanceLedger userId={session.user.id} />
       <EmergencyCenter userId={session.user.id} />
       <StoriesBar userId={session.user.id} />
       <PeopleSearch userId={session.user.id} />
