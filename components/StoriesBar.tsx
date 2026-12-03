@@ -6,7 +6,7 @@ import MediaVideo from './MediaVideo';
 
 type Story = { id: string; user_id: string; media_url: string; media_type: 'image' | 'video'; created_at: string; author_name: string; signed_url: string };
 
-export default function StoriesBar({ userId }: { userId: string }) {
+export default function StoriesBar({ userId, dataSaverEnabled = false }: { userId: string; dataSaverEnabled?: boolean }) {
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -67,7 +67,7 @@ export default function StoriesBar({ userId }: { userId: string }) {
       Alert.alert('अनुमति जरूरी है', 'स्टोरी लगाने के लिए फोटो लाइब्रेरी की अनुमति दें।');
       return;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: true, quality: 0.82 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: true, quality: dataSaverEnabled ? 0.5 : 0.82 });
     if (result.canceled || !result.assets[0]) return;
     setUploading(true);
     try {
@@ -114,7 +114,7 @@ export default function StoriesBar({ userId }: { userId: string }) {
       </ScrollView>
       <Modal visible={!!activeStory} transparent animationType="fade" onRequestClose={() => setActiveStory(null)}>
         <View style={styles.viewer}>
-          {!!activeStory && (activeStory.media_type === 'video' ? <MediaVideo key={activeStory.id} uri={activeStory.signed_url} style={styles.fullImage} autoPlay loop /> : <Image source={{ uri: activeStory.signed_url }} style={styles.fullImage} resizeMode="contain" />)}
+          {!!activeStory && (activeStory.media_type === 'video' ? <MediaVideo key={activeStory.id} uri={activeStory.signed_url} style={styles.fullImage} autoPlay={!dataSaverEnabled} loop /> : <Image source={{ uri: activeStory.signed_url }} style={styles.fullImage} resizeMode="contain" />)}
           <TouchableOpacity style={styles.close} onPress={() => setActiveStory(null)}><Text style={styles.closeText}>बंद करें ✕</Text></TouchableOpacity>
           {!!activeStory && <Text style={styles.viewerName}>{activeStory.author_name}</Text>}
           {!!activeStory && activeStory.user_id === userId && (

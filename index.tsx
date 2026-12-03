@@ -736,7 +736,7 @@ export default function HomeScreen() {
       <CreatorEarnings userId={session.user.id} />
       <FinanceLedger userId={session.user.id} />
       <EmergencyCenter userId={session.user.id} />
-      <StoriesBar userId={session.user.id} />
+      <StoriesBar userId={session.user.id} dataSaverEnabled={dataSaverEnabled} />
       <PeopleSearch userId={session.user.id} />
       <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} onDataSaverPreferenceChange={setDataSaverEnabled} />
       <Notifications userId={session.user.id} />

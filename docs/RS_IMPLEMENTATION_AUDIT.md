@@ -23,6 +23,9 @@ Scope: repository source inspection only. This is not a device, penetration, del
 ### Data saver — partial
 - A `data_saver_enabled` profile preference exists and is exposed in Account Settings.
 - In the inspected home-screen code, the preference is passed to image-picker quality settings for profile-avatar selection (0.5 vs 0.82).
+- The feed loads 12 posts per page instead of 40 while Data Saver is enabled.
+- Story uploads now use the lower image-picker quality setting (0.5 vs 0.82), and story videos do not autoplay while Data Saver is enabled.
+- Remaining: verify media compression on real devices; feed/story image delivery still needs server-generated thumbnails or transformed image URLs, and video bitrate selection is not implemented.
 - This alone does not prove lower feed image/video downloads, smaller network payloads, background-data restrictions or measured data savings.
 - `MediaVideo` does not autoplay by default unless its caller explicitly sets `autoPlay`; feed video quality/bitrate selection and no-preload behavior are not implemented in this component.
 - Next: audit feed media rendering, signed/public media URLs, upload compression, pagination, refresh/polling and background requests; then add instrumentation and real-device MB measurements.
