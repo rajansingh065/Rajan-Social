@@ -109,3 +109,10 @@ The function ACL inventory shows no anonymous execution for the reviewed applica
 - `request_creator_payout` requires authentication, enforces a minimum payout, locks per-user payout calculations, and rejects requests above the caller's available balance.
 
 This is a targeted sample, not a complete function security review. The replacement API must retain server-side role checks, MFA requirements for owner operations, atomic ledger operations, and audit events. Do not treat a function being executable by the authenticated role as proof that the operation is authorized; inspect its internal checks and test them.
+
+## Operational database details
+
+- PostgreSQL catalog reports 56 public base tables; RLS is enabled on all 56.
+- RLS is not forced on those tables. The replacement service must therefore never connect as a table owner/superuser for normal user requests; use a restricted database role and enforce authorization in the API.
+- The current `supabase_realtime` publication contains the `public.notifications` table. Do not assume every table currently has database change-stream delivery.
+- Installed extensions observed: `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, and `uuid-ossp`. Reproduce only extensions the new database actually needs and supports.
