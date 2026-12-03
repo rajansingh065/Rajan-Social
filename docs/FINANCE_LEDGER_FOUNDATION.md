@@ -74,7 +74,7 @@ Three reporting views are available: `finance_campaign_financial_summary`, `fina
 - Added service-role-only atomic RPCs for campaign creation + initial status, creator assignment, daily delivery evidence, creator expense submission + status, expense review, campaign status history, and balanced journal posting.
 - Journal posting requires 2–100 balanced lines, INR, owner registry membership, and a unique idempotency key. A SHA-256 request hash prevents the same idempotency key being reused with different journal lines. The unique constraint handles concurrent duplicate requests.
 - Expense review cannot mark an expense as reimbursed. Reimbursement is not a status that this system may claim until a separately verified settlement integration exists.
-- Deployed Edge Function `finance-workflow`, version 3, with JWT verification enabled. It verifies the user session, keeps the service-role key server-side, checks owner membership, and requires an AAL2 session for owner-only actions.
+- Deployed Edge Function `finance-workflow`, version 4, with JWT verification enabled. It verifies the user session, keeps the service-role key server-side, checks owner membership, and requires an AAL2 session for owner-only actions.
 - Added a read-only `FinanceLedger` app component and mounted it under the signed-in home screen. It reads the three reporting views and displays exact database decimal strings without converting currency to JavaScript floating-point values.
 
 ## Finance workflow actions
@@ -87,6 +87,11 @@ The Edge Function accepts authenticated POST JSON actions:
 - `submit_expense`
 - `set_campaign_status`
 - `review_expense`
+- `create_invoice_draft`
+- `set_invoice_status` (paid statuses blocked)
+- `record_platform_expense`
+- `record_tax_entry` (accountant review required)
+- `create_reconciliation_batch` (all imported items start as needs_review)
 - `post_journal`
 
 Money amounts must be supplied as decimal strings (up to 12 decimal places). There is intentionally no collect-money, transfer-money, refund-money, or payout action. A campaign status of `refunded` and an expense status of `reimbursed` cannot be created through these workflows.
@@ -113,3 +118,13 @@ Money amounts must be supplied as decimal strings (up to 12 decimal places). The
 - Updated the legacy creator earnings screen so it no longer calculates a purported total balance from only the latest 20 wallet rows. It displays recent historical entries as exact decimal strings instead.
 - The Supabase security advisor now reports five remaining SECURITY DEFINER app RPCs (follow-request flows and owner staff actions). They have explicit caller/ownership checks; the owner staff actions require AAL2. The only remaining RLS-without-policy info finding is the unrelated study-tutor usage table. Leaked-password protection is still disabled and requires a project Auth settings change that is not available through the connected database tools.
 - A rollback-only database test inserted a temporary audit event, confirmed a 64-character SHA-256 hash and matching chain-head update, then rolled the transaction back. No test event persisted and the chain head returned to its zero initial hash.
+
+
+## Invoice, tax, operating-expense and reconciliation workflow
+
+- Added owner/AAL2-only atomic RPCs and Edge Function actions for draft invoice creation, invoice status history, platform operating expenses, tax-entry recording, and statement reconciliation batch import.
+- Invoice totals must equal subtotal + tax; invoices begin as `draft`. The workflow cannot mark invoices paid or partially paid.
+- Reconciliation imports require 1–500 items, decimal-string totals, exact credit/debit sum agreement, an idempotency key, and statement evidence. Every imported item is forced to `needs_review`; this workflow does not auto-match or create payment events.
+- Tax entries are recordkeeping only. The system does not calculate tax liability or file tax returns; an accountant must review tax treatment and amounts.
+- Payment events, settlement status ingestion, refunds, chargebacks and payouts remain unavailable because no verified payment provider/webhook is connected.
+- Reconciliation idempotency uses a unique nullable key (multiple NULLs allowed) and a SHA-256 payload hash; concurrent duplicate imports with the same key return the original batch only if the payload matches.
