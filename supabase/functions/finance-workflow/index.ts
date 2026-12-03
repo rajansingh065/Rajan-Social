@@ -84,6 +84,30 @@ async function getOwner(userId: string): Promise<boolean> {
   return Array.isArray(rows) && rows.length > 0;
 }
 
+async function createEvidenceSignedUrl(objectPath: string) {
+  const encodedPath = objectPath.split("/").map((part) => encodeURIComponent(part)).join("/");
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/finance-evidence/${encodedPath}`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ expiresIn: 300 }),
+  });
+  const raw = await response.text();
+  let parsed: unknown = raw;
+  try { parsed = raw ? JSON.parse(raw) : null; } catch { /* keep raw */ }
+  if (!response.ok) throw new Error("Evidence file could not be opened");
+  const signed = typeof parsed === "object" && parsed && "signedURL" in parsed
+    ? String((parsed as { signedURL: unknown }).signedURL)
+    : typeof parsed === "object" && parsed && "signedUrl" in parsed
+      ? String((parsed as { signedUrl: unknown }).signedUrl)
+      : "";
+  if (!signed) throw new Error("Evidence signing did not return a URL");
+  return new URL(signed, SUPABASE_URL).toString();
+}
+
 async function requireStepUp(token: string) {
   const claims = decodeJwtPayload(token);
   if (claims.aal !== "aal2") throw new Error("OWNER_STEP_UP_REQUIRED");
@@ -117,6 +141,33 @@ Deno.serve(async (req: Request) => {
     const actorId = user.id as string;
     const owner = await getOwner(actorId);
     const action = cleanText(body.action, 40);
+
+    if (action === "get_evidence_url") {
+      const objectPath = cleanText(body.object_path, 500);
+      const pathPattern = /^[0-9a-f-]{36}\/(campaign-proof|creator-receipt|invoice|reconciliation)\/[A-Za-z0-9._/-]+$/i;
+      if (!pathPattern.test(objectPath) || objectPath.includes("..") || objectPath.includes("//") || objectPath.includes(String.fromCharCode(92))) {
+        throw new Error("Invalid evidence object path");
+      }
+      if (owner) {
+        await requireStepUp(token);
+      } else if (!objectPath.startsWith(actorId + "/")) {
+        return reply(403, { error: "You can only open your own evidence files" });
+      }
+      if (owner && !objectPath.startsWith(actorId + "/")) {
+        const checks = await Promise.all([
+          adminRequest(`finance_ad_deliveries?proof_object_path=eq.${encodeURIComponent(objectPath)}&select=id&limit=1`, "GET"),
+          adminRequest(`finance_creator_expenses?receipt_object_path=eq.${encodeURIComponent(objectPath)}&select=id&limit=1`, "GET"),
+          adminRequest(`finance_invoices?invoice_file_path=eq.${encodeURIComponent(objectPath)}&select=id&limit=1`, "GET"),
+          adminRequest(`finance_platform_expenses?receipt_object_path=eq.${encodeURIComponent(objectPath)}&select=id&limit=1`, "GET"),
+          adminRequest(`finance_reconciliation_batches?statement_object_path=eq.${encodeURIComponent(objectPath)}&select=id&limit=1`, "GET"),
+        ]);
+        if (!checks.some((rows) => Array.isArray(rows) && rows.length > 0)) {
+          return reply(404, { error: "Evidence file is not linked to a finance record" });
+        }
+      }
+      const signedUrl = await createEvidenceSignedUrl(objectPath);
+      return reply(200, { ok: true, signed_url: signedUrl, expires_in_seconds: 300 });
+    }
 
     if (action === "create_advertiser") {
       const legalName = cleanText(body.legal_name, 160);
