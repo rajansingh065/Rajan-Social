@@ -71,7 +71,8 @@ export default function PeopleSearch({ userId }: { userId: string }) {
 
   async function searchPeople() {
     const currentSearch = ++searchSequence.current;
-    const value = term.trim().replace(/[,%()]/g, '');
+    // Strip PostgREST OR-filter control characters before interpolating user input.
+    const value = term.trim().replace(/[,%()"\\]/g, '').replace(/\s+/g, ' ');
     if (value.length < 2) {
       Alert.alert('खोज लिखें', 'कम-से-कम 2 अक्षर लिखें।');
       return;
