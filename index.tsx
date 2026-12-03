@@ -56,6 +56,8 @@ export default function HomeScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [authMethod, setAuthMethod] = useState<'email' | 'sms' | 'whatsapp'>('email');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -301,35 +303,55 @@ export default function HomeScreen() {
   }
 
   async function sendCode() {
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
-      return;
-    }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail });
+    let error: { message: string } | null = null;
+    if (authMethod === 'email') {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+        setBusy(false);
+        Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
+        return;
+      }
+      const result = await supabase.auth.signInWithOtp({ email: cleanEmail });
+      error = result.error;
+      if (!error) setEmail(cleanEmail);
+    } else {
+      const rawPhone = phone.trim().replace(/[\\s()-]/g, '');
+      const cleanPhone = /^\\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
+      if (!/^\\+[1-9]\\d{7,14}$/.test(cleanPhone)) {
+        setBusy(false);
+        Alert.alert('मोबाइल नंबर जाँचें', 'देश कोड सहित सही नंबर लिखें, जैसे +919876543210।');
+        return;
+      }
+      const result = await supabase.auth.signInWithOtp({
+        phone: cleanPhone,
+        options: { channel: authMethod === 'whatsapp' ? 'whatsapp' : 'sms' },
+      });
+      error = result.error;
+      if (!error) setPhone(cleanPhone);
+    }
     setBusy(false);
     if (error) Alert.alert('OTP नहीं भेजा गया', error.message);
     else {
-      setEmail(cleanEmail);
       setOtpSent(true);
-      Alert.alert('कोड भेज दिया गया', 'अपने ईमेल में आया OTP यहाँ डालें।');
+      setOtp('');
+      const destination = authMethod === 'email' ? email : phone;
+      const channel = authMethod === 'email' ? 'ईमेल' : authMethod === 'whatsapp' ? 'WhatsApp' : 'SMS';
+      Alert.alert('कोड भेजने का अनुरोध सफल', destination + ' पर ' + channel + ' OTP भेजा गया।');
     }
   }
 
   async function verifyCode() {
-    if (otp.trim().length < 6) {
-      Alert.alert('OTP जाँचें', 'ईमेल पर आया 6 अंकों का कोड डालें।');
+    if (!/^\\d{6}$/.test(otp.trim())) {
+      Alert.alert('OTP जाँचें', '6 अंकों का OTP डालें।');
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token: otp.trim(),
-      type: 'email',
-    });
+    const result = authMethod === 'email'
+      ? await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: otp.trim(), type: 'email' })
+      : await supabase.auth.verifyOtp({ phone: phone.trim(), token: otp.trim(), type: 'sms' });
     setBusy(false);
-    if (error) Alert.alert('लॉगिन नहीं हुआ', error.message);
+    if (result.error) Alert.alert('लॉगिन नहीं हुआ', result.error.message);
   }
 
   async function loadPosts(append = false) {
@@ -548,21 +570,46 @@ export default function HomeScreen() {
           <Text style={styles.logo}>RAJAN SOCIAL</Text>
           <Text style={styles.tagline}>दुनिया से जुड़ने का नया अंदाज़ 🌍</Text>
           <View style={styles.panel}>
-            <Text style={styles.heading}>{otpSent ? 'ईमेल OTP डालें' : 'स्वागत है!'}</Text>
+            <Text style={styles.heading}>{otpSent ? 'OTP सत्यापित करें' : 'स्वागत है!'}</Text>
             <Text style={styles.muted}>
-              {otpSent ? email + ' पर भेजा गया 6 अंकों का कोड डालें।' : 'ईमेल से सुरक्षित लॉगिन या नया अकाउंट बनाएँ।'}
+              {otpSent ? (authMethod === 'email' ? email : phone) + ' पर भेजा गया 6 अंकों का कोड डालें।' : 'ईमेल, SMS या WhatsApp से लॉगिन करें।'}
             </Text>
+            {!otpSent && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+                {([
+                  ['email', 'ईमेल'],
+                  ['sms', 'मोबाइल SMS'],
+                  ['whatsapp', 'WhatsApp'],
+                ] as const).map(([method, label]) => (
+                  <TouchableOpacity key={method} onPress={() => setAuthMethod(method)} style={[styles.secondaryButton, { flexGrow: 1, marginTop: 0, backgroundColor: authMethod === method ? '#7c3aed' : '#45405f' }]}>
+                    <Text style={styles.buttonText}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
             {!otpSent ? (
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="आपका ईमेल"
-                placeholderTextColor="#888"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={styles.input}
-              />
+              authMethod === 'email' ? (
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="आपका ईमेल"
+                  placeholderTextColor="#888"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={styles.input}
+                />
+              ) : (
+                <TextInput
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="मोबाइल नंबर (+91...)"
+                  placeholderTextColor="#888"
+                  keyboardType="phone-pad"
+                  autoCapitalize="none"
+                  style={styles.input}
+                />
+              )
             ) : (
               <TextInput
                 value={otp}
@@ -579,11 +626,11 @@ export default function HomeScreen() {
               disabled={busy}
               onPress={otpSent ? verifyCode : sendCode}
             >
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : 'ईमेल पर OTP भेजें'}</Text>}
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : (authMethod === 'email' ? 'ईमेल पर OTP भेजें' : authMethod === 'whatsapp' ? 'WhatsApp पर OTP भेजें' : 'SMS पर OTP भेजें')}</Text>}
             </TouchableOpacity>
             {otpSent && (
               <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(''); }}>
-                <Text style={styles.link}>ईमेल बदलें / दोबारा शुरू करें</Text>
+                <Text style={styles.link}>वापस जाएँ / दूसरा तरीका चुनें</Text>
               </TouchableOpacity>
             )}
           </View>
