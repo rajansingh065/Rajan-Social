@@ -24,6 +24,10 @@ Rajan Social is an Expo / React Native social app under active development, back
 
 Do not treat the feature list above as a claim that the app is production-ready. CI checks verify Expo configuration and TypeScript, not the full app experience on a phone.
 
+## Email OTP configuration
+
+See [the Supabase email OTP setup guide](docs/EMAIL_OTP_SETUP.md) for the required Magic Link template, custom SMTP configuration, and end-to-end verification steps. CI does not verify real email delivery.
+
 ## Local development
 
 1. Install Node.js 22 or later.
