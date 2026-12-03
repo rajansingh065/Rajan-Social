@@ -611,12 +611,19 @@ export default function HomeScreen() {
           <Text style={styles.logo}>RAJAN SOCIAL</Text>
           <Text style={styles.tagline}>दुनिया से जुड़ने का नया अंदाज़ 🌍</Text>
           <View style={styles.panel}>
-            <Text style={styles.heading}>{otpSent ? 'ईमेल OTP डालें' : 'स्वागत है!'}</Text>
+            <Text style={styles.heading}>{otpSent ? 'OTP डालें' : 'लॉगिन का तरीका चुनें'}</Text>
+            {!otpSent && <View style={styles.authMethods}>
+              {([['email', 'ईमेल'], ['sms', 'मोबाइल SMS'], ['whatsapp', 'WhatsApp'], ['backup', 'Backup Code']] as const).map(([method, label]) => (
+                <TouchableOpacity key={method} style={[styles.authMethodButton, authMethod === method && styles.authMethodActive]} onPress={() => { setAuthMethod(method); setOtpSent(false); setOtp(''); setAuthMessage(''); }}>
+                  <Text style={[styles.authMethodText, authMethod === method && styles.authMethodTextActive]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>}
             <Text style={styles.muted}>
-              {otpSent ? email + ' पर भेजा गया 6 अंकों का कोड डालें।' : 'ईमेल से सुरक्षित लॉगिन या नया अकाउंट बनाएँ।'}
+              {otpSent ? `${authMethod === 'email' ? email : phone} पर भेजा गया 6 अंकों का कोड डालें।` : authMethod === 'email' ? 'ईमेल से सुरक्षित लॉगिन या नया अकाउंट बनाएँ।' : authMethod === 'sms' ? 'मोबाइल नंबर पर SMS OTP मँगाएँ।' : authMethod === 'whatsapp' ? 'WhatsApp पर OTP मँगाएँ।' : 'पहले जारी किया गया Backup Code डालें।'}
             </Text>
             {!!authMessage && <Text accessibilityRole="alert" style={styles.authMessage}>{authMessage}</Text>}
-            {!otpSent ? (
+            {!otpSent && authMethod === 'email' ? (
               <TextInput
                 value={email}
                 onChangeText={setEmail}
@@ -627,6 +634,10 @@ export default function HomeScreen() {
                 autoCorrect={false}
                 style={styles.input}
               />
+            ) : !otpSent && (authMethod === 'sms' || authMethod === 'whatsapp') ? (
+              <TextInput value={phone} onChangeText={setPhone} placeholder="मोबाइल नंबर (+91...)" placeholderTextColor="#888" keyboardType="phone-pad" style={styles.input} />
+            ) : !otpSent && authMethod === 'backup' ? (
+              <TextInput value={backupCode} onChangeText={setBackupCode} placeholder="Backup Code" placeholderTextColor="#888" autoCapitalize="characters" style={styles.input} />
             ) : (
               <TextInput
                 value={otp}
@@ -641,13 +652,13 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={[styles.primaryButton, busy && styles.disabled]}
               disabled={busy}
-              onPress={otpSent ? verifyCode : sendCode}
+              onPress={otpSent ? (authMethod === 'email' ? verifyCode : verifyPhoneCode) : authMethod === 'email' ? sendCode : authMethod === 'backup' ? () => setAuthMessage('Backup Code का सुरक्षित server-side verification अभी सेटअप नहीं है।') : sendPhoneCode}
             >
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : 'ईमेल पर OTP भेजें'}</Text>}
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : authMethod === 'email' ? 'ईमेल पर OTP भेजें' : authMethod === 'sms' ? 'SMS OTP भेजें' : authMethod === 'whatsapp' ? 'WhatsApp OTP भेजें' : 'Backup Code जाँचें'}</Text>}
             </TouchableOpacity>
             {otpSent && (
               <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(''); setAuthMessage(''); }}>
-                <Text style={styles.link}>ईमेल बदलें / दोबारा शुरू करें</Text>
+                <Text style={styles.link}>वापस जाएँ / तरीका बदलें</Text>
               </TouchableOpacity>
             )}
           </View>
