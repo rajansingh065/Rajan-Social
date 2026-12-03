@@ -236,6 +236,108 @@ Deno.serve(async (req: Request) => {
       return reply(201, { ok: true, review_event_id: result });
     }
 
+    if (action === "create_invoice_draft") {
+      if (!owner) return reply(403, { error: "Platform owner access required" });
+      await requireStepUp(token);
+      if (!isUuid(body.advertiser_id)) throw new Error("Invalid advertiser_id");
+      if (body.campaign_id != null && !isUuid(body.campaign_id)) throw new Error("Invalid campaign_id");
+      if (!Array.isArray(body.line_items) || body.line_items.length === 0) throw new Error("Invoice line_items are required");
+      const result = await rpc("finance_create_invoice_draft_atomic", {
+        p_actor_user_id: actorId,
+        p_advertiser_id: body.advertiser_id,
+        p_campaign_id: body.campaign_id ?? null,
+        p_invoice_number: cleanText(body.invoice_number, 80),
+        p_subtotal: decimal(body.subtotal),
+        p_tax_amount: decimal(body.tax_amount ?? "0"),
+        p_total_amount: decimal(body.total_amount),
+        p_bill_to_snapshot: body.bill_to_snapshot && typeof body.bill_to_snapshot === "object" && !Array.isArray(body.bill_to_snapshot) ? body.bill_to_snapshot : {},
+        p_line_items: body.line_items,
+        p_invoice_file_path: body.invoice_file_path == null ? null : cleanText(body.invoice_file_path, 500),
+      });
+      return reply(201, { ok: true, invoice_id: result, status: "draft" });
+    }
+
+    if (action === "set_invoice_status") {
+      if (!owner) return reply(403, { error: "Platform owner access required" });
+      await requireStepUp(token);
+      if (!isUuid(body.invoice_id)) throw new Error("Invalid invoice_id");
+      const result = await rpc("finance_set_invoice_status_atomic", {
+        p_actor_user_id: actorId,
+        p_invoice_id: body.invoice_id,
+        p_status: cleanText(body.status, 30),
+        p_reason: body.reason == null ? null : cleanText(body.reason, 500),
+      });
+      return reply(201, { ok: true, invoice_event_id: result });
+    }
+
+    if (action === "record_platform_expense") {
+      if (!owner) return reply(403, { error: "Platform owner access required" });
+      await requireStepUp(token);
+      const incurredAt = cleanText(body.incurred_at, 40);
+      if (Number.isNaN(Date.parse(incurredAt))) throw new Error("Invalid incurred_at timestamp");
+      const result = await rpc("finance_record_platform_expense_atomic", {
+        p_actor_user_id: actorId,
+        p_vendor_name: cleanText(body.vendor_name, 160),
+        p_expense_category: cleanText(body.expense_category, 80),
+        p_description: cleanText(body.description, 500),
+        p_amount: decimal(body.amount, true),
+        p_tax_amount: decimal(body.tax_amount ?? "0"),
+        p_vendor_invoice_number: body.vendor_invoice_number == null ? null : cleanText(body.vendor_invoice_number, 100),
+        p_receipt_object_path: body.receipt_object_path == null ? null : cleanText(body.receipt_object_path, 500),
+        p_incurred_at: incurredAt,
+      });
+      return reply(201, { ok: true, platform_expense_id: result });
+    }
+
+    if (action === "record_tax_entry") {
+      if (!owner) return reply(403, { error: "Platform owner access required" });
+      await requireStepUp(token);
+      const taxPeriod = cleanText(body.tax_period, 10);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(taxPeriod) || Number.isNaN(Date.parse(taxPeriod + "T00:00:00Z"))) throw new Error("Invalid tax_period");
+      if (body.journal_id != null && !isUuid(body.journal_id)) throw new Error("Invalid journal_id");
+      const result = await rpc("finance_record_tax_entry_atomic", {
+        p_actor_user_id: actorId,
+        p_source_type: cleanText(body.source_type, 60),
+        p_source_id: cleanText(body.source_id, 160),
+        p_tax_type: cleanText(body.tax_type, 60),
+        p_direction: cleanText(body.direction, 30),
+        p_taxable_amount: decimal(body.taxable_amount),
+        p_tax_rate: decimal(body.tax_rate),
+        p_tax_amount: decimal(body.tax_amount),
+        p_tax_period: taxPeriod,
+        p_journal_id: body.journal_id ?? null,
+      });
+      return reply(201, { ok: true, tax_entry_id: result, note: "Tax record saved; accountant review is still required" });
+    }
+
+    if (action === "create_reconciliation_batch") {
+      if (!owner) return reply(403, { error: "Platform owner access required" });
+      await requireStepUp(token);
+      if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 500) throw new Error("Provide 1 to 500 statement items");
+      const items = body.items.map((item: Record<string, unknown>) => ({
+        external_reference: item.external_reference == null ? null : cleanText(item.external_reference, 180),
+        transaction_date: item.transaction_date == null ? null : cleanText(item.transaction_date, 40),
+        direction: cleanText(item.direction, 10),
+        amount: decimal(item.amount),
+        match_status: "needs_review",
+        notes: item.notes == null ? null : cleanText(item.notes, 500),
+      }));
+      const result = await rpc("finance_create_reconciliation_batch_atomic", {
+        p_actor_user_id: actorId,
+        p_provider_name: cleanText(body.provider_name, 100),
+        p_statement_reference: body.statement_reference == null ? null : cleanText(body.statement_reference, 160),
+        p_statement_date: cleanText(body.statement_date, 10),
+        p_opening_balance: decimal(body.opening_balance ?? "0"),
+        p_closing_balance: decimal(body.closing_balance ?? "0"),
+        p_total_credits: decimal(body.total_credits),
+        p_total_debits: decimal(body.total_debits),
+        p_statement_object_path: body.statement_object_path == null ? null : cleanText(body.statement_object_path, 500),
+        p_idempotency_key: cleanText(body.idempotency_key, 160, 12),
+        p_items: items,
+      });
+      return reply(201, { ok: true, reconciliation_batch_id: result, items_status: "needs_review" });
+    }
+
     if (action === "post_journal") {
       if (!owner) return reply(403, { error: "Platform owner access required" });
       await requireStepUp(token);
