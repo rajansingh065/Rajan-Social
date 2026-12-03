@@ -15,7 +15,8 @@ This is a test-only checklist. Use synthetic records and test identities only. D
 
 The following checks were observed directly against the connected Supabase project and GitHub Actions. These are structural checks, not end-to-end acceptance tests.
 
-- GitHub Actions run for commit `783747f3916523198e7c5d909488a89e617695ce`: **passed**; dependency installation and `npm run typecheck` both completed successfully.
+- GitHub Actions App checks for commit `29fe33ee77ca8d707a630b74249521d8691a8ef1`: **passed**. Expo dependency compatibility, Expo Doctor, web export, Android export, iOS export, TypeScript, and both Supabase Edge Function Deno checks completed successfully.
+- GitHub Actions App checks and Validate workflow for commit `314708e74fc42aa8e406cd8575a733f258e069cd`: **both passed**.
 - Supabase schema inventory: 19 `finance_*` base tables, 7 `finance_*` reporting views, 59 triggers attached to finance tables, and 16 `finance_*` public functions.
 - Current finance source-record count checked across payment events, journals, invoices, tax entries, and reconciliation batches: **0**. This is an empty test ledger, not proof of posted transactions.
 - RLS is enabled on all 19 finance base tables. The authenticated role has SELECT access and no direct INSERT, UPDATE, or DELETE table privileges on those tables.
@@ -23,16 +24,18 @@ The following checks were observed directly against the connected Supabase proje
 - Supabase Security Advisor reports no critical issues in the latest available check. Remaining warnings: leaked-password protection is disabled; five existing social/owner `SECURITY DEFINER` RPCs are callable by authenticated users; and six social tables have multiple permissive policies.
 - The five flagged `SECURITY DEFINER` functions were reviewed individually. All use an empty `search_path`; follow-request functions scope work to `auth.uid()`; owner staff functions require both the registered owner identity and an AAL2 session. Their authenticated execution is intentional for these app workflows, so they were retained rather than blindly revoked.
 - One exact duplicate SELECT policy on `public.conversation_members` was removed. The remaining six multiple-policy findings have distinct predicates that implement separate access cases; they were not merged without broader behavior tests.
-- All 38 uncovered foreign-key columns in the public schema now have leading-column indexes. A direct catalog check confirms **0 uncovered public foreign keys** after migration `20261203102000_index_uncovered_public_foreign_keys.sql`; managed `auth` and `storage` schemas were intentionally left untouched.
-- The App checks workflow previously failed because the remote Supabase Edge Runtime type declaration pulled in an unrelated `npm:openai` type dependency. The finance Edge Function now uses Deno's built-in runtime types, and Deno checks reuse the npm-installed dependency tree. The rerun is pending; do not mark this check passed until GitHub reports success.
-- The new migration source for that policy cleanup is recorded at `supabase/migrations/20261203101449_remove_duplicate_conversation_members_read_policy.sql`. The repository's full historical migration source is still incomplete relative to migrations already applied to the live database. Do not reconstruct missing SQL from migration names or apply duplicate migrations.
+- All 38 uncovered foreign-key columns in the public schema now have leading-column indexes. A direct catalog check confirms **0 uncovered public foreign keys** after applied migration version `20261203102015`. The repository migration filename has been aligned to `supabase/migrations/20261203102015_index_uncovered_public_foreign_keys.sql`; managed `auth` and `storage` schemas were intentionally left untouched.
+- The finance Edge Function no longer imports a remote Supabase Edge Runtime type declaration; Deno checks reuse the npm-installed dependency tree. The full App checks rerun passed on commit `29fe33ee77ca8d707a630b74249521d8691a8ef1`.
+- The new migration source for the duplicate policy cleanup is recorded at `supabase/migrations/20261203101449_remove_duplicate_conversation_members_read_policy.sql`. The repository's full historical migration source is still incomplete relative to migrations already applied to the live database. Do not reconstruct missing SQL from migration names or apply duplicate migrations.
+- The migration filename alignment and this documentation update are newer than the last successful full CI run; wait for GitHub Actions on the resulting branch head before calling those latest commits validated.
 - A full backup/restore drill, finance workflow integration tests, and physical Android device testing have not yet passed.
 
 The CI workflow currently uses `npm install --no-audit --no-fund` followed by `npm run typecheck`; it does **not** use `npm ci` until the checked-in lockfile is reconciled. A green typecheck is not a release approval.
 
 ## Automated checks
 
-- GitHub Actions runs `npm install --no-audit --no-fund` and `npm run typecheck` on pushes and pull requests. Re-enable `npm ci` only after the checked-in lockfile is reconciled.
+- GitHub Actions runs `npm install --no-audit --no-fund`, dependency vulnerability checks, Expo compatibility/doctor, web/Android/iOS exports, TypeScript, and Supabase Edge Function Deno checks on the App checks workflow.
+- The Validate workflow runs dependency installation and `npm run typecheck`.
 - Tax-period validation accepts an ISO date such as `2026-12-03` and rejects malformed input.
 - Internal numeric amounts are sent as decimal strings, never JavaScript floating-point values.
 - INR settlement amounts remain paise precision; internal calculation columns retain their configured decimal precision.
