@@ -16,6 +16,8 @@ try {
   if (targetSha !== 'd683e0df5ea377086c1d8a49c6478fd38b4f5e28') {
     throw new Error(`Target branch moved to ${targetSha}; inspect it before merging.`);
   }
+  git(['config', 'user.name', 'Ronda Merge Bot']);
+  git(['config', 'user.email', 'ronda-bot@users.noreply.github.com']);
   const output = git(['merge', '--no-edit', '-X', 'ours', 'FETCH_HEAD']);
   process.stdout.write(output + '\n');
   process.stdout.write('Resolved merge by preserving the tested session branch on overlapping files and bringing in non-conflicting target changes.\n');
