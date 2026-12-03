@@ -59,6 +59,7 @@ export default function HomeScreen() {
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
   const [caption, setCaption] = useState('');
   const [tagUsernames, setTagUsernames] = useState('');
   const [pickedImage, setPickedImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
@@ -302,34 +303,48 @@ export default function HomeScreen() {
 
   async function sendCode() {
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
+    setAuthMessage('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setAuthMessage('कृपया सही ईमेल पता लिखें।');
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail });
-    setBusy(false);
-    if (error) Alert.alert('OTP नहीं भेजा गया', error.message);
-    else {
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail });
+      if (error) {
+        setAuthMessage(`OTP नहीं भेजा गया: ${error.message}`);
+        return;
+      }
       setEmail(cleanEmail);
+      setOtp('');
       setOtpSent(true);
-      Alert.alert('कोड भेज दिया गया', 'अपने ईमेल में आया OTP यहाँ डालें।');
+      setAuthMessage('OTP भेज दिया गया है। अपना ईमेल देखकर 6 अंकों का कोड डालें।');
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP भेजते समय समस्या आई।');
+    } finally {
+      setBusy(false);
     }
   }
 
   async function verifyCode() {
+    setAuthMessage('');
     if (otp.trim().length < 6) {
-      Alert.alert('OTP जाँचें', 'ईमेल पर आया 6 अंकों का कोड डालें।');
+      setAuthMessage('ईमेल पर आया 6 अंकों का  OTP डालें।');
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token: otp.trim(),
-      type: 'email',
-    });
-    setBusy(false);
-    if (error) Alert.alert('लॉगिन नहीं हुआ', error.message);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: otp.trim(),
+        type: 'email',
+      });
+      if (error) setAuthMessage(`लॉगिन नहीं हुआ: ${error.message}`);
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP सत्यापित करते समय समस्या आई।');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function loadPosts(append = false) {
@@ -552,6 +567,7 @@ export default function HomeScreen() {
             <Text style={styles.muted}>
               {otpSent ? email + ' पर भेजा गया 6 अंकों का कोड डालें।' : 'ईमेल से सुरक्षित लॉगिन या नया अकाउंट बनाएँ।'}
             </Text>
+            {!!authMessage && <Text accessibilityRole="alert" style={styles.authMessage}>{authMessage}</Text>}
             {!otpSent ? (
               <TextInput
                 value={email}
@@ -582,7 +598,7 @@ export default function HomeScreen() {
               {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : 'ईमेल पर OTP भेजें'}</Text>}
             </TouchableOpacity>
             {otpSent && (
-              <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(''); }}>
+              <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(''); setAuthMessage(''); }}>
                 <Text style={styles.link}>ईमेल बदलें / दोबारा शुरू करें</Text>
               </TouchableOpacity>
             )}
