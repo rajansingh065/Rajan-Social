@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Text from './AppText';
 import TextInput from './AppTextInput';
@@ -16,6 +16,7 @@ export default function PeopleSearch({ userId }: { userId: string }) {
   const [incomingRequests, setIncomingRequests] = useState<IncomingRequest[]>([]);
   const [blockedPeople, setBlockedPeople] = useState<Person[]>([]);
   const [searching, setSearching] = useState(false);
+  const searchSequence = useRef(0);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => { void loadIncomingRequests(); void loadBlockedPeople(); }, [userId]);
@@ -69,6 +70,7 @@ export default function PeopleSearch({ userId }: { userId: string }) {
   }
 
   async function searchPeople() {
+    const currentSearch = ++searchSequence.current;
     const value = term.trim().replace(/[,%()]/g, '');
     if (value.length < 2) {
       Alert.alert('खोज लिखें', 'कम-से-कम 2 अक्षर लिखें।');
@@ -83,7 +85,7 @@ export default function PeopleSearch({ userId }: { userId: string }) {
       .limit(20);
     if (error) {
       Alert.alert('खोज नहीं हुई', error.message);
-      setSearching(false);
+      if (currentSearch === searchSequence.current) setSearching(false);
       return;
     }
     const candidates = (data ?? []) as Person[];
@@ -96,20 +98,20 @@ export default function PeopleSearch({ userId }: { userId: string }) {
       ]);
       if (followError || requestError || blockError) {
         Alert.alert('फॉलो जानकारी नहीं मिली', followError?.message ?? requestError?.message ?? blockError?.message ?? 'फिर कोशिश करें।');
-        setSearching(false);
+        if (currentSearch === searchSequence.current) setSearching(false);
         return;
       }
       const blockedIds = new Set((blocks ?? []).map((item) => item.blocked_id));
       const rows = candidates.filter((person) => !blockedIds.has(person.id));
-      setPeople(rows);
+      if (currentSearch === searchSequence.current) setPeople(rows);
       setFollowing((edges ?? []).map((edge) => edge.following_id).filter((id) => !blockedIds.has(id)));
       setOutgoingRequests((requests ?? []).map((request) => request.target_id).filter((id) => !blockedIds.has(id)));
     } else {
-      setPeople([]);
+      if (currentSearch === searchSequence.current) setPeople([]);
       setFollowing([]);
       setOutgoingRequests([]);
     }
-    setSearching(false);
+    if (currentSearch === searchSequence.current) setSearching(false);
   }
 
   async function toggleFollow(person: Person) {
