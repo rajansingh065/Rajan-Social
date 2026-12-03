@@ -20,7 +20,7 @@ function formatAmount(value: string | number) {
   const negative = raw.startsWith('-');
   const unsigned = negative ? raw.slice(1) : raw;
   const [whole = '0', fraction = ''] = unsigned.split('.');
-  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const exactFraction = fraction.replace(/0+$/, '');
   return `₹${negative ? '-' : ''}${grouped}${exactFraction ? '.' + exactFraction : ''}`;
 }
