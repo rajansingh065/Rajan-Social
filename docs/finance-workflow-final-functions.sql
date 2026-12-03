@@ -1,3 +1,9 @@
+ALTER TABLE public.finance_reconciliation_batches
+  ADD COLUMN IF NOT EXISTS idempotency_key text,
+  ADD COLUMN IF NOT EXISTS request_hash text;
+CREATE UNIQUE INDEX IF NOT EXISTS finance_reconciliation_batches_idempotency_key_uidx
+  ON public.finance_reconciliation_batches(idempotency_key);
+
 CREATE OR REPLACE FUNCTION public.finance_assign_creator_atomic(p_actor_user_id uuid, p_campaign_id uuid, p_creator_user_id uuid, p_agreed_fee numeric, p_deliverables jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -482,7 +488,7 @@ REVOKE ALL ON FUNCTION public.finance_set_invoice_status_atomic(uuid,uuid,text,t
 REVOKE ALL ON FUNCTION public.finance_record_platform_expense_atomic(uuid,text,text,text,numeric,numeric,text,text,timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finance_record_tax_entry_atomic(uuid,text,text,text,text,numeric,numeric,numeric,date,uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finance_create_reconciliation_batch_atomic(uuid,text,text,date,numeric,numeric,numeric,numeric,text,text,jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON ALL FUNCTION public.finance_create_campaign_atomic(uuid,uuid,text,text,text,numeric,numeric,timestamptz,timestamptz,text,uuid,text,text,jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finance_create_campaign_atomic(uuid,uuid,text,text,text,numeric,numeric,timestamptz,timestamptz,text,uuid,text,text,jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_assign_creator_atomic(uuid,uuid,uuid,numeric,jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_record_delivery_atomic(uuid,uuid,uuid,uuid,date,timestamptz,timestamptz,integer,numeric,bigint,bigint,bigint,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_submit_expense_atomic(uuid,uuid,text,text,numeric,text) TO service_role;
@@ -494,6 +500,3 @@ GRANT EXECUTE ON FUNCTION public.finance_set_invoice_status_atomic(uuid,uuid,tex
 GRANT EXECUTE ON FUNCTION public.finance_record_platform_expense_atomic(uuid,text,text,text,numeric,numeric,text,text,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_record_tax_entry_atomic(uuid,text,text,text,text,numeric,numeric,numeric,date,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_create_reconciliation_batch_atomic(uuid,text,text,date,numeric,numeric,numeric,numeric,text,text,jsonb) TO service_role;
-
-ALTER TABLE public.finance_reconciliation_batches ADD COLUMN IF NOT EXISTS idempotency_key text, ADD COLUMN IF NOT EXISTS request_hash text;
-CREATE UNIQUE INDEX IF NOT EXISTS finance_reconciliation_batches_idempotency_key_uidx ON public.finance_reconciliation_batches(idempotency_key);
