@@ -1,0 +1,42 @@
+# Rajan Social — Supabase Call-Site Inventory
+
+Audit date: 2026-12-03
+Branch audited: `rajan-social-push-hardening`
+Method: repository code search for `supabase.from`, `supabase.auth`, `supabase.storage`, `supabase.channel` and `supabase.functions.invoke`. This is a first-pass inventory, not a complete security audit.
+
+## Confirmed client call sites
+
+| File | Confirmed Supabase use | Migration target |
+|---|---|---|
+| `supabase.ts` | Creates the shared client; URL and publishable key are embedded in client source | Replace with a typed Rajan Social API client only after API auth and endpoint tests exist |
+| `index.tsx` | Auth session listener; profile/feed-related queries; avatar storage; push-token registration | API session, profiles/feed endpoints, media API; remove push-token flow only after replacement decision |
+| `components/PeopleSearch.tsx` | Follow requests and profile lookup | People/search/follow API |
+| `components/Notifications.tsx` | Notification query, profile lookup, Postgres Realtime channel and polling | Notifications API + Rajan Social realtime channel; keep polling fallback |
+| `components/AdminModeration.tsx` | Reports query/update; checks Supabase app metadata for admin role | Server-authorized moderation API; never trust a client-supplied admin flag |
+| `components/AccountSettings.tsx` | Profile privacy and notification preference reads/writes | Account preferences API |
+| `components/DirectMessages.tsx` | Conversation membership, follows, message data and chat media signed URLs | Conversations/messages/media API with participant authorization |
+| `components/CreatorEarnings.tsx` | Posts, follower counts and wallet ledger reads | Creator analytics/ledger API; financial ledger must be server-written and audited |
+| `components/StoriesBar.tsx` | Stories reads/writes/deletes and signed media URLs | Stories/media API with ownership checks and expiry enforcement |
+| `push.ts` | Calls `send-social-push` Supabase Edge Function | Server-owned notification queue; platform push gateways may still be required for OS push delivery |
+
+## External runtime/build dependencies
+
+- Expo / React Native: app runtime and native build framework. This is not another social network; removing it means a separate native-app rewrite.
+- Expo EAS: Android/iOS build and distribution service currently referenced by the project. An APK can be built with another compatible toolchain, but native signing and store distribution have their own requirements.
+- Expo Push Service: currently used by the described Supabase Edge Function for push dispatch. In-app notifications can be served by Rajan Social itself; background push delivery still depends on Android/iOS push infrastructure.
+- Supabase: currently supplies authentication, database, storage, realtime and Edge Functions. It cannot be removed safely until each responsibility has a tested replacement and the data has been migrated.
+
+## Safe next implementation units
+
+1. Build a server-only API skeleton and PostgreSQL migrations in a separate `server/` folder; keep the Expo app and current production backend unchanged.
+2. Add schema for users/profiles, follows/follow_requests, posts/comments/likes, stories, conversations/members/messages, notifications, reports/blocks, preferences and a server-owned audit log. Reconcile exact columns with live schema before finalizing.
+3. Add authentication/session middleware, request validation, rate limiting and explicit authorization tests before exposing endpoints.
+4. Add export/import tooling with row-count and media-checksum reconciliation.
+5. Migrate one client feature at a time behind a feature flag; do not remove Supabase while any active screen still calls it.
+
+## Safety constraints
+
+- Never put database admin credentials, service-role keys, JWT signing secrets or SMTP credentials in mobile source, Git or chat.
+- Never replace the current database with a guessed schema. The repository's legacy `schema.sql` explicitly says it is not executable against the evolved live database.
+- Never perform destructive production migration or data deletion as part of a preview task.
+- Report each external dependency and the exact feature it provides. Do not label the product "fully independent" until the old client calls, old backend, push dispatch and operational hosting dependencies are actually replaced and verified.
