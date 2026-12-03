@@ -36,5 +36,7 @@ jobs:
         uses: denoland/setup-deno@v2
       - name: Check Supabase Edge Functions
         run: |
-          deno check --node-modules-dir=auto supabase/functions/send-social-push/index.ts
-          deno check --node-modules-dir=auto supabase/functions/finance-workflow/index.ts
+          # npm install above owns npm dependency resolution; Deno must use
+          # that installed tree rather than resolving a newer package version.
+          deno check --node-modules-dir=manual supabase/functions/send-social-push/index.ts
+          deno check --node-modules-dir=manual supabase/functions/finance-workflow/index.ts
