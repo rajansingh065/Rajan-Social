@@ -81,7 +81,7 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
               ['following', 'फॉलोअर्स'],
               ['none', 'कोई नहीं'],
             ] as const).map(([option, label]) => (
-              <TouchableOpacity key={option} onPress={() => updateSetting('allow_messages_from', option)}
+              <TouchableOpacity key={option} disabled={savingKey !== null} onPress={() => updateSetting('allow_messages_from', option)}
                 style={[styles.messageOption, value === option && styles.messageOptionActive]}>
                 <Text style={[styles.messageOptionText, value === option && styles.messageOptionTextActive]}>{label}</Text>
               </TouchableOpacity>
@@ -90,6 +90,7 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
         ) : (
           <Switch
             value={typeof value === 'boolean' ? value : value === 'everyone'}
+            disabled={savingKey !== null}
             onValueChange={(enabled) => updateSetting(key, ((key === 'allow_comments_from') ? (enabled ? 'everyone' : 'none') : enabled) as Settings[typeof key])}
             trackColor={{ false: '#4b4b5b', true: '#7652b5' }}
             thumbColor={(typeof value === 'boolean' ? value : value === 'everyone') ? '#fff' : '#d1d1d8'}
