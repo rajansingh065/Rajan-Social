@@ -6,7 +6,7 @@ Status: inventory only. No production schema, data, auth, storage, or function c
 
 ## Confirmed live inventory
 
-- 58 public application tables (from the prior live table inventory).
+- 56 public base tables (confirmed from both the live catalog and information_schema).\n- 338 columns and 128 foreign-key constraints in the verbose table inventory.\n- Row-level security is enabled on all 56 public base tables.
 - 119 RLS policies across public tables.
 - 8 Storage object policies.
 - 4 private Storage buckets; all are non-public.
