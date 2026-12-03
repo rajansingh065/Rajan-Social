@@ -102,3 +102,14 @@ Money amounts must be supplied as decimal strings (up to 12 decimal places). The
 - Independent encrypted offsite backups, externally signed audit checkpoints, backup-restore drills, invoice/tax workflows, provider statement import automation, and accountant review remain pending.
 - No payment provider is connected. No money has been collected, held, transferred, refunded, or paid out.
 - Real payment operations remain disabled until a legally eligible adult/business controls the merchant and payout accounts and a compliant provider is configured.
+
+
+## Additional hardening
+
+- Moved `is_registered_platform_owner()` into the non-exposed `private` schema. The two owner-roster/security-audit RLS policies continue to use the same function object, and authenticated execution is granted only for policy evaluation.
+- Moved the audit-chain head into `private`, removed all client/service-role table grants, and disabled RLS on that private control table. The hash trigger is a fixed-search-path SECURITY DEFINER trigger function; its direct EXECUTE grant is revoked.
+- Disabled the legacy `request_creator_payout(bigint)` RPC for anon and authenticated roles. No payout request or transfer path is available from the app.
+- Changed the legacy creator wallet summary RPC to SECURITY INVOKER; it now relies on the existing own-row RLS policies.
+- Updated the legacy creator earnings screen so it no longer calculates a purported total balance from only the latest 20 wallet rows. It displays recent historical entries as exact decimal strings instead.
+- The Supabase security advisor now reports five remaining SECURITY DEFINER app RPCs (follow-request flows and owner staff actions). They have explicit caller/ownership checks; the owner staff actions require AAL2. The only remaining RLS-without-policy info finding is the unrelated study-tutor usage table. Leaked-password protection is still disabled and requires a project Auth settings change that is not available through the connected database tools.
+- A rollback-only database test inserted a temporary audit event, confirmed a 64-character SHA-256 hash and matching chain-head update, then rolled the transaction back. No test event persisted and the chain head returned to its zero initial hash.
