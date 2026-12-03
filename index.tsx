@@ -303,41 +303,53 @@ export default function HomeScreen() {
   }
 
   async function sendCode() {
+    if (busy) return;
     setBusy(true);
-    let error: { message: string } | null = null;
-    if (authMethod === 'email') {
-      const cleanEmail = email.trim().toLowerCase();
-      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        setBusy(false);
-        Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
-        return;
+    try {
+      if (authMethod === 'email') {
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+          Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
+          return;
+        }
+        const { error } = await supabase.auth.signInWithOtp({
+          email: cleanEmail,
+          options: { shouldCreateUser: true },
+        });
+        if (error) {
+          const message = error.message.toLowerCase();
+          if (message.includes('rate limit') || message.includes('too many requests')) {
+            Alert.alert('ईमेल सीमा पूरी हुई', 'Supabase ने बहुत अधिक ईमेल अनुरोधों के कारण OTP रोक दिया है। अभी बार-बार कोशिश न करें। ईमेल भेजने की सीमा बढ़ाने के लिए Custom SMTP सेट करना होगा।');
+          } else {
+            Alert.alert('OTP नहीं भेजा गया', error.message);
+          }
+          return;
+        }
+        setEmail(cleanEmail);
+      } else {
+        const rawPhone = phone.trim().replace(/[\\s()-]/g, '');
+        const cleanPhone = /^\\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
+        if (!/^\\+[1-9]\\d{7,14}$/.test(cleanPhone)) {
+          Alert.alert('मोबाइल नंबर जाँचें', 'देश कोड सहित सही नंबर लिखें, जैसे +919876543210।');
+          return;
+        }
+        const { error } = await supabase.auth.signInWithOtp({
+          phone: cleanPhone,
+          options: { channel: authMethod === 'whatsapp' ? 'whatsapp' : 'sms' },
+        });
+        if (error) {
+          Alert.alert('OTP नहीं भेजा गया', error.message);
+          return;
+        }
+        setPhone(cleanPhone);
       }
-      const result = await supabase.auth.signInWithOtp({ email: cleanEmail });
-      error = result.error;
-      if (!error) setEmail(cleanEmail);
-    } else {
-      const rawPhone = phone.trim().replace(/[\s()-]/g, '');
-      const cleanPhone = /^\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
-      if (!/^\+[1-9]\d{7,14}$/.test(cleanPhone)) {
-        setBusy(false);
-        Alert.alert('मोबाइल नंबर जाँचें', 'देश कोड सहित सही नंबर लिखें, जैसे +919876543210।');
-        return;
-      }
-      const result = await supabase.auth.signInWithOtp({
-        phone: cleanPhone,
-        options: { channel: authMethod === 'whatsapp' ? 'whatsapp' : 'sms' },
-      });
-      error = result.error;
-      if (!error) setPhone(cleanPhone);
-    }
-    setBusy(false);
-    if (error) Alert.alert('OTP नहीं भेजा गया', error.message);
-    else {
       setOtpSent(true);
       setOtp('');
-      const destination = authMethod === 'email' ? email : phone;
-      const channel = authMethod === 'email' ? 'ईमेल' : authMethod === 'whatsapp' ? 'WhatsApp' : 'SMS';
-      Alert.alert('OTP अनुरोध स्वीकार हुआ', destination + ' के लिए ' + channel + ' OTP अनुरोध स्वीकार हुआ। अगर संबंधित provider सेट नहीं है, तो संदेश नहीं पहुँचेगा।');
+      Alert.alert('OTP अनुरोध स्वीकार हुआ', 'अगर ईमेल टेम्पलेट में {{ .Token }} लगा है और ईमेल भेजने की सेवा चालू है, तो 6 अंकों का कोड आएगा।');
+    } catch (error: any) {
+      Alert.alert('कनेक्शन में समस्या', error?.message ?? 'नेटवर्क या Supabase से संपर्क नहीं हो पाया।');
+    } finally {
+      setBusy(false);
     }
   }
 
