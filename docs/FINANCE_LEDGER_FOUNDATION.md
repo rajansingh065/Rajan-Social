@@ -59,10 +59,10 @@ Three reporting views are available: `finance_campaign_financial_summary`, `fina
 ## Verification completed
 
 - Supabase project is ACTIVE_HEALTHY.
-- 20 finance tables and 3 reporting views are present.
+- 20 finance tables and 7 reporting views are present.
 - 38 append-only triggers, 18 insert-audit triggers, and 19 RLS policies were verified.
 - Authenticated INSERT/UPDATE/DELETE grants on finance tables and reporting views: 0.
-- All three reporting views compile successfully.
+- All seven reporting views compile successfully.
 - Numeric precision test retained `0.0000001` exactly.
 - Existing legacy campaign, earnings, payout-request, and wallet tables were left untouched; their row counts were zero at inspection time.
 
@@ -129,3 +129,8 @@ Money amounts must be supplied as decimal strings (up to 12 decimal places). The
 - Tax entries are recordkeeping only. The system does not calculate tax liability or file tax returns; an accountant must review tax treatment and amounts.
 - Payment events, settlement status ingestion, refunds, chargebacks and payouts remain unavailable because no verified payment provider/webhook is connected.
 - Reconciliation idempotency uses a unique nullable key (multiple NULLs allowed) and a SHA-256 payload hash; concurrent duplicate imports with the same key return the original batch only if the payload matches.
+
+
+## Reporting views added
+
+The reporting layer now includes seven `security_invoker=true` views: campaign financial summary, creator account summary, advertiser account summary, invoice status summary, platform expense summary, tax-period summary, and reconciliation summary. They inherit underlying table RLS and are read-only to authenticated clients. The app's FinanceLedger panel displays available summaries without calculating money from JavaScript floating-point values.
