@@ -43,8 +43,9 @@ export default function AdminModeration() {
   }
 
   async function updateStatus(report: Report, status: 'reviewing' | 'resolved' | 'rejected') {
-    const { error } = await supabase.from('reports').update({ status }).eq('id', report.id);
+    const { data, error } = await supabase.from('reports').update({ status }).eq('id', report.id).select('id').maybeSingle();
     if (error) { Alert.alert('स्थिति अपडेट नहीं हुई', error.message); return; }
+    if (!data) { Alert.alert('स्थिति अपडेट नहीं हुई', 'रिपोर्ट नहीं मिली या आपके पास इसे बदलने की अनुमति नहीं है।'); return; }
     setReports((current) => current.map((item) => item.id === report.id ? { ...item, status } : item));
   }
 
