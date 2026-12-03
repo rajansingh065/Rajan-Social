@@ -11,10 +11,24 @@ export default function AdminModeration() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setIsAdmin(data.session?.user.app_metadata?.role === 'admin');
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setChecked(true);
+        Alert.alert('एडमिन जाँच नहीं हुई', error.message);
+        return;
+      }
+      const admin = data.session?.user.app_metadata?.role === 'admin';
+      setIsAdmin(admin);
       setChecked(true);
+      if (admin) void loadReports();
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setChecked(true);
+      Alert.alert('एडमिन जाँच नहीं हुई', error instanceof Error ? error.message : 'कृपया फिर कोशिश करें।');
     });
+    return () => { active = false; };
   }, []);
 
   async function loadReports() {
