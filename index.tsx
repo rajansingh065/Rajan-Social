@@ -350,6 +350,51 @@ export default function HomeScreen() {
     }
   }
 
+  async function sendPhoneCode() {
+    setAuthMessage('');
+    const rawPhone = phone.trim().replace(/[\s()-]/g, '');
+    const cleanPhone = /^\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
+    if (!/^\+[1-9]\d{7,14}$/.test(cleanPhone)) {
+      setAuthMessage('सही मोबाइल नंबर लिखें। भारत के नंबर के लिए +91 लगाएँ।');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: cleanPhone,
+        options: authMethod === 'whatsapp' ? { channel: 'whatsapp' } : { channel: 'sms' },
+      });
+      if (error) setAuthMessage(`OTP नहीं भेजा गया: ${error.message}`);
+      else {
+        setPhone(cleanPhone);
+        setOtp('');
+        setOtpSent(true);
+        setAuthMessage(`${authMethod === 'whatsapp' ? 'WhatsApp' : 'SMS'} OTP भेजने का अनुरोध सफल हुआ।`);
+      }
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP भेजते समय समस्या आई।');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyPhoneCode() {
+    setAuthMessage('');
+    if (otp.trim().length !== 6) {
+      setAuthMessage('कृपया 6 अंकों का OTP डालें।');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: otp.trim(), type: 'sms' });
+      if (error) setAuthMessage(`लॉगिन नहीं हुआ: ${error.message}`);
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP सत्यापित करते समय समस्या आई।');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function loadPosts(append = false) {
     if (append && (!feedCursor || loadingMorePosts || !hasMorePosts)) return;
     if (append) setLoadingMorePosts(true);
