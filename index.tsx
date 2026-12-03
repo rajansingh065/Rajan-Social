@@ -58,7 +58,6 @@ export default function HomeScreen() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
-  const [backupCode, setBackupCode] = useState('');
   const [authMethod, setAuthMethod] = useState<'email' | 'sms' | 'whatsapp' | 'backup'>('email');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
