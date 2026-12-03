@@ -785,6 +785,10 @@ export default function HomeScreen() {
       ) : (
         <FlatList
           data={posts}
+          initialNumToRender={dataSaverEnabled ? 4 : 8}
+          maxToRenderPerBatch={dataSaverEnabled ? 3 : 8}
+          windowSize={dataSaverEnabled ? 5 : 9}
+          updateCellsBatchingPeriod={dataSaverEnabled ? 100 : 50}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.feed}
           ListEmptyComponent={<Text style={styles.muted}>अभी कोई सार्वजनिक पोस्ट नहीं है। पहली पोस्ट आप करें!</Text>}
