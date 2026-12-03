@@ -314,7 +314,9 @@ export default function HomeScreen() {
     try {
       const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail });
       if (error) {
-        setAuthMessage(`OTP नहीं भेजा गया: ${error.message}`);
+        setAuthMessage(error.message.includes('535')
+          ? 'ईमेल सर्वर की SMTP लॉगिन जानकारी अस्वीकार हुई (535)। OTP नहीं भेजा गया; सर्वर सेटिंग ठीक होने तक आगे नहीं बढ़ेगा।'
+          : `OTP नहीं भेजा गया: ${error.message}`);
         return;
       }
       setEmail(cleanEmail);
@@ -794,7 +796,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: '#20202c', borderRadius: 18, padding: 20 },
   heading: { color: '#fff', fontSize: 19, fontWeight: '700' },
   muted: { color: '#aaa', marginTop: 7, lineHeight: 20 },
-  authMessage: { color: '#385b85', marginTop: 12, lineHeight: 20, fontSize: 13 },
+  authMessage: { color: '#b42318', marginTop: 12, lineHeight: 20, fontSize: 14, fontWeight: '600' },
   authMethods: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   authMethodButton: { borderWidth: 1, borderColor: '#dbdbdb', backgroundColor: '#fafafa', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12 },
   authMethodActive: { backgroundColor: '#e7f3ff', borderColor: '#3897f0' },
