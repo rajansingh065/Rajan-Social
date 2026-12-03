@@ -65,3 +65,40 @@ Three reporting views are available: `finance_campaign_financial_summary`, `fina
 - All three reporting views compile successfully.
 - Numeric precision test retained `0.0000001` exactly.
 - Existing legacy campaign, earnings, payout-request, and wallet tables were left untouched; their row counts were zero at inspection time.
+
+
+## Work completed on 2026-12-03
+
+- Moved the three finance row-visibility helper functions from the exposed `public` schema into the non-exposed `private` schema. Authenticated users retain only the execute rights needed by RLS; anonymous users cannot execute them through the Data API.
+- Created a private `finance-evidence` Storage bucket (20 MiB per object; PDF, JPEG, PNG, WebP, CSV). Authenticated users can upload/read only inside their own user-ID folder. Client-side update/delete is not permitted. Owner-side review is intended to use the trusted backend.
+- Added service-role-only atomic RPCs for campaign creation + initial status, creator assignment, daily delivery evidence, creator expense submission + status, expense review, campaign status history, and balanced journal posting.
+- Journal posting requires 2–100 balanced lines, INR, owner registry membership, and a unique idempotency key. A SHA-256 request hash prevents the same idempotency key being reused with different journal lines. The unique constraint handles concurrent duplicate requests.
+- Expense review cannot mark an expense as reimbursed. Reimbursement is not a status that this system may claim until a separately verified settlement integration exists.
+- Deployed Edge Function `finance-workflow`, version 3, with JWT verification enabled. It verifies the user session, keeps the service-role key server-side, checks owner membership, and requires an AAL2 session for owner-only actions.
+- Added a read-only `FinanceLedger` app component and mounted it under the signed-in home screen. It reads the three reporting views and displays exact database decimal strings without converting currency to JavaScript floating-point values.
+
+## Finance workflow actions
+
+The Edge Function accepts authenticated POST JSON actions:
+- `create_advertiser`
+- `create_campaign`
+- `assign_creator`
+- `record_delivery`
+- `submit_expense`
+- `set_campaign_status`
+- `review_expense`
+- `post_journal`
+
+Money amounts must be supplied as decimal strings (up to 12 decimal places). There is intentionally no collect-money, transfer-money, refund-money, or payout action. A campaign status of `refunded` and an expense status of `reimbursed` cannot be created through these workflows.
+
+## Verification and remaining limitations
+
+- Edge Function is ACTIVE at version 3 with JWT verification enabled.
+- The finance RPCs are executable by `service_role` only; checks show `anon` and `authenticated` have no EXECUTE permission on those RPCs.
+- The finance helper functions are no longer in the exposed `public` schema. Remaining security-advisor warnings are from pre-existing non-finance app functions, plus the project-wide leaked-password protection setting.
+- The audit chain is still empty because no real/sample financial records have been inserted. The hash-chain head remains the all-zero initial hash.
+- The app dashboard source has been committed, but it has not yet been typechecked or run on an Android device. The previous development sandbox ran out of Node heap; do not claim device verification.
+- The existing repository migration folder contains only nine earlier social migrations while the connected database has many more historical migrations. The four original finance foundation migrations were applied before their SQL source was committed. This migration-history drift must be reconciled before claiming a clean, reproducible full database rebuild.
+- Independent encrypted offsite backups, externally signed audit checkpoints, backup-restore drills, invoice/tax workflows, provider statement import automation, and accountant review remain pending.
+- No payment provider is connected. No money has been collected, held, transferred, refunded, or paid out.
+- Real payment operations remain disabled until a legally eligible adult/business controls the merchant and payout accounts and a compliant provider is configured.
