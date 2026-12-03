@@ -320,6 +320,19 @@ export default function HomeScreen() {
         setAuthMessage('पूरा नाम भरें और यूज़रनेम 3 से 30 अक्षरों का रखें।');
         return;
       }
+      if (signupMode) {
+        const cleanUsername = signupUsername.trim().toLowerCase();
+        const { data: existingUsername, error: usernameCheckError } = await supabase
+          .from('profiles').select('id').eq('username', cleanUsername).maybeSingle();
+        if (usernameCheckError) {
+          setAuthMessage('यूज़रनेम जाँच नहीं हो पाई। थोड़ी देर बाद फिर कोशिश करें।');
+          return;
+        }
+        if (existingUsername) {
+          setAuthMessage('यह यूज़रनेम पहले से लिया जा चुका है। दूसरा यूज़रनेम चुनें।');
+          return;
+        }
+      }
       const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail, options: { data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase() } : undefined } });
       if (error) {
         setAuthMessage(error.message.includes('535')
