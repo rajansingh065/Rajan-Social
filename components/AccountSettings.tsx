@@ -44,15 +44,16 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
   }
 
   async function updateSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+    if (savingKey !== null) return;
     const previous = settings[key];
     setSettings((current) => ({ ...current, [key]: value }));
     setSavingKey(key);
     const patch = { [key]: value } as unknown as Database['public']['Tables']['profiles']['Update'];
-    const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
+    const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('id').maybeSingle();
     setSavingKey(null);
-    if (error) {
+    if (error || !data) {
       setSettings((current) => ({ ...current, [key]: previous }));
-      Alert.alert('सेटिंग सेव नहीं हुई', error.message);
+      Alert.alert('सेटिंग सेव नहीं हुई', error?.message ?? 'आपकी प्रोफाइल अपडेट नहीं हुई। कृपया दोबारा लॉगिन करके फिर कोशिश करें।');
     } else if (key === 'data_saver_enabled') {
       onDataSaverPreferenceChange?.(value as boolean);
     } else if (key === 'notifications_enabled') {
