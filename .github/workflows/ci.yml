@@ -36,5 +36,5 @@ jobs:
         uses: denoland/setup-deno@v2
       - name: Check Supabase Edge Functions
         run: |
-          deno check supabase/functions/send-social-push/index.ts
-          deno check supabase/functions/finance-workflow/index.ts
+          deno check --node-modules-dir=auto supabase/functions/send-social-push/index.ts
+          deno check --node-modules-dir=auto supabase/functions/finance-workflow/index.ts
