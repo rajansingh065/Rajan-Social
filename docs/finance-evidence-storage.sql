@@ -36,3 +36,17 @@ USING (
   bucket_id='finance-evidence'
   AND (storage.foldername(name))[1]=(SELECT auth.uid())::text
 );
+
+-- Additional hardening applied after the initial storage setup.
+ALTER FUNCTION public.is_registered_platform_owner() SET SCHEMA private;
+CREATE OR REPLACE FUNCTION private.finance_is_owner()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$ SELECT coalesce(private.is_registered_platform_owner(),false) $$;
+REVOKE ALL ON FUNCTION private.is_registered_platform_owner() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.is_registered_platform_owner() TO authenticated;
+REVOKE ALL ON FUNCTION public.request_creator_payout(bigint) FROM PUBLIC, anon, authenticated;
+ALTER TABLE private.finance_audit_chain_head DISABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE private.finance_audit_chain_head FROM PUBLIC, anon, authenticated, service_role;
+ALTER TABLE public.platform_owner_registry DISABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.platform_owner_registry FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.platform_owner_registry TO service_role;
