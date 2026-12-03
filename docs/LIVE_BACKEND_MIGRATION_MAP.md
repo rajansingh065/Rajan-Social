@@ -98,3 +98,14 @@ The `send-social-push` Edge Function currently calls Expo Push Service. In-app n
 ## Infrastructure note
 
 “Independent” means Rajan Social owns its application code, API, data model, and business rules and does not depend on Instagram/Facebook or third-party social APIs. An online multi-user app still needs a continuously available server, database, media storage, backups, network, and platform push delivery. Self-hosting removes some vendor dependencies but does not remove the need for infrastructure or operating costs. No paid resources are to be created without explicit approval.
+
+## Privileged SQL function review (targeted read-only sample)
+
+The function ACL inventory shows no anonymous execution for the reviewed application functions except trigger utility functions that are not intended as API endpoints. A targeted definition review confirmed:
+
+- `owner_set_staff_member` and `owner_revoke_staff_member` require an authenticated actor, an MFA-verified `aal2` session, and membership in the registered platform-owner table; actions are written to the owner security audit log.
+- `admin_record_creator_earning` explicitly requires the `service_role` and rejects non-positive amounts.
+- `get_creator_wallet_summary` scopes its ledger queries to `auth.uid()`.
+- `request_creator_payout` requires authentication, enforces a minimum payout, locks per-user payout calculations, and rejects requests above the caller's available balance.
+
+This is a targeted sample, not a complete function security review. The replacement API must retain server-side role checks, MFA requirements for owner operations, atomic ledger operations, and audit events. Do not treat a function being executable by the authenticated role as proof that the operation is authorized; inspect its internal checks and test them.
