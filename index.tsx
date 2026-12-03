@@ -381,7 +381,7 @@ export default function HomeScreen() {
       const forPost = likeRows.filter((like) => like.post_id === post.id);
       return {
         ...post,
-        media_type: post.media_type === 'video' ? 'video' : post.media_type === 'text' ? 'text' : 'image',
+        media_type: (post.media_type === 'video' ? 'video' : post.media_type === 'text' ? 'text' : 'image') as Post['media_type'],
         media_path: post.media_url,
         media_url: signedUrls[post.id] ?? post.media_url,
         author_name: (post as any).profiles?.full_name ?? (post as any).profiles?.username ?? 'Rajan Social सदस्य',
