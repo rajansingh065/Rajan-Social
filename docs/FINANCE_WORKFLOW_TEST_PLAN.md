@@ -11,7 +11,6 @@ This is a test-only checklist. Use synthetic records and test identities only. D
 - Creator and finance summary screens are already integrated into the Expo app source.
 - Finance ledger and source records are append-only; corrections are separate reversal/adjustment entries.
 
-
 ## Verified status snapshot (2026-12-03)
 
 The following checks were observed directly against the connected Supabase project and GitHub Actions. These are structural checks, not end-to-end acceptance tests.
@@ -21,8 +20,10 @@ The following checks were observed directly against the connected Supabase proje
 - Current finance source-record count checked across payment events, journals, invoices, tax entries, and reconciliation batches: **0**. This is an empty test ledger, not proof of posted transactions.
 - RLS is enabled on all 19 finance base tables. The authenticated role has SELECT access and no direct INSERT, UPDATE, or DELETE table privileges on those tables.
 - `finance-evidence` exists as a private bucket with a 20 MiB object limit and PDF/JPEG/PNG/WebP/CSV MIME allowlist. Upload/download and expiring signed-URL tests remain pending.
-- Supabase Security Advisor reports no critical issues in the latest available check. Warnings remain: leaked-password protection is disabled; five existing social/owner `SECURITY DEFINER` RPCs are callable by authenticated users; and seven social tables have multiple permissive policies. These were not blindly changed because doing so could break follow-request or owner workflows; each requires a function/policy-specific authorization review.
-- The repository's full historical migration source is still incomplete relative to the migrations already applied to the live database. Do not reconstruct missing SQL from migration names or apply duplicate migrations.
+- Supabase Security Advisor reports no critical issues in the latest available check. Remaining warnings: leaked-password protection is disabled; five existing social/owner `SECURITY DEFINER` RPCs are callable by authenticated users; and six social tables have multiple permissive policies.
+- The five flagged `SECURITY DEFINER` functions were reviewed individually. All use an empty `search_path`; follow-request functions scope work to `auth.uid()`; owner staff functions require both the registered owner identity and an AAL2 session. Their authenticated execution is intentional for these app workflows, so they were retained rather than blindly revoked.
+- One exact duplicate SELECT policy on `public.conversation_members` was removed. The remaining six multiple-policy findings have distinct predicates that implement separate access cases; they were not merged without broader behavior tests.
+- The new migration source for that policy cleanup is recorded at `supabase/migrations/20261203101449_remove_duplicate_conversation_members_read_policy.sql`. The repository's full historical migration source is still incomplete relative to migrations already applied to the live database. Do not reconstruct missing SQL from migration names or apply duplicate migrations.
 - A full backup/restore drill, finance workflow integration tests, and physical Android device testing have not yet passed.
 
 The CI workflow currently uses `npm install --no-audit --no-fund` followed by `npm run typecheck`; it does **not** use `npm ci` until the checked-in lockfile is reconciled. A green typecheck is not a release approval.
