@@ -11,9 +11,25 @@ This is a test-only checklist. Use synthetic records and test identities only. D
 - Creator and finance summary screens are already integrated into the Expo app source.
 - Finance ledger and source records are append-only; corrections are separate reversal/adjustment entries.
 
+
+## Verified status snapshot (2026-12-03)
+
+The following checks were observed directly against the connected Supabase project and GitHub Actions. These are structural checks, not end-to-end acceptance tests.
+
+- GitHub Actions run for commit `783747f3916523198e7c5d909488a89e617695ce`: **passed**; dependency installation and `npm run typecheck` both completed successfully.
+- Supabase schema inventory: 19 `finance_*` base tables, 7 `finance_*` reporting views, 59 triggers attached to finance tables, and 16 `finance_*` public functions.
+- Current finance source-record count checked across payment events, journals, invoices, tax entries, and reconciliation batches: **0**. This is an empty test ledger, not proof of posted transactions.
+- RLS is enabled on all 19 finance base tables. The authenticated role has SELECT access and no direct INSERT, UPDATE, or DELETE table privileges on those tables.
+- `finance-evidence` exists as a private bucket with a 20 MiB object limit and PDF/JPEG/PNG/WebP/CSV MIME allowlist. Upload/download and expiring signed-URL tests remain pending.
+- Supabase Security Advisor reports no critical issues in the latest available check. Warnings remain: leaked-password protection is disabled; five existing social/owner `SECURITY DEFINER` RPCs are callable by authenticated users; and seven social tables have multiple permissive policies. These were not blindly changed because doing so could break follow-request or owner workflows; each requires a function/policy-specific authorization review.
+- The repository's full historical migration source is still incomplete relative to the migrations already applied to the live database. Do not reconstruct missing SQL from migration names or apply duplicate migrations.
+- A full backup/restore drill, finance workflow integration tests, and physical Android device testing have not yet passed.
+
+The CI workflow currently uses `npm install --no-audit --no-fund` followed by `npm run typecheck`; it does **not** use `npm ci` until the checked-in lockfile is reconciled. A green typecheck is not a release approval.
+
 ## Automated checks
 
-- GitHub Actions runs `npm ci` and `npm run typecheck` on pushes and pull requests.
+- GitHub Actions runs `npm install --no-audit --no-fund` and `npm run typecheck` on pushes and pull requests. Re-enable `npm ci` only after the checked-in lockfile is reconciled.
 - Tax-period validation accepts an ISO date such as `2026-12-03` and rejects malformed input.
 - Internal numeric amounts are sent as decimal strings, never JavaScript floating-point values.
 - INR settlement amounts remain paise precision; internal calculation columns retain their configured decimal precision.
