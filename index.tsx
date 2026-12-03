@@ -337,7 +337,7 @@ export default function HomeScreen() {
       setOtp('');
       const destination = authMethod === 'email' ? email : phone;
       const channel = authMethod === 'email' ? 'ईमेल' : authMethod === 'whatsapp' ? 'WhatsApp' : 'SMS';
-      Alert.alert('कोड भेजने का अनुरोध सफल', destination + ' पर ' + channel + ' OTP भेजा गया।');
+      Alert.alert('OTP अनुरोध स्वीकार हुआ', destination + ' के लिए ' + channel + ' OTP अनुरोध स्वीकार हुआ। अगर संबंधित provider सेट नहीं है, तो संदेश नहीं पहुँचेगा।');
     }
   }
 
