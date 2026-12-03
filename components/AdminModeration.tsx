@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
 import { supabase } from '../supabase';
 
 type Report = { id: string; target_type: string; target_id: string; reason: string; status: string; created_at: string };
@@ -11,10 +12,24 @@ export default function AdminModeration() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setIsAdmin(data.session?.user.app_metadata?.role === 'admin');
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setChecked(true);
+        Alert.alert('एडमिन जाँच नहीं हुई', error.message);
+        return;
+      }
+      const admin = data.session?.user.app_metadata?.role === 'admin';
+      setIsAdmin(admin);
       setChecked(true);
+      if (admin) void loadReports();
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setChecked(true);
+      Alert.alert('एडमिन जाँच नहीं हुई', error instanceof Error ? error.message : 'कृपया फिर कोशिश करें।');
     });
+    return () => { active = false; };
   }, []);
 
   async function loadReports() {
@@ -28,8 +43,9 @@ export default function AdminModeration() {
   }
 
   async function updateStatus(report: Report, status: 'reviewing' | 'resolved' | 'rejected') {
-    const { error } = await supabase.from('reports').update({ status }).eq('id', report.id);
+    const { data, error } = await supabase.from('reports').update({ status }).eq('id', report.id).select('id').maybeSingle();
     if (error) { Alert.alert('स्थिति अपडेट नहीं हुई', error.message); return; }
+    if (!data) { Alert.alert('स्थिति अपडेट नहीं हुई', 'रिपोर्ट नहीं मिली या आपके पास इसे बदलने की अनुमति नहीं है।'); return; }
     setReports((current) => current.map((item) => item.id === report.id ? { ...item, status } : item));
   }
 

@@ -9,11 +9,11 @@ import {
   Platform,
   SafeAreaView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import Text from './components/AppText';
+import TextInput from './components/AppTextInput';
 import type { Session } from '@supabase/supabase-js';
 import * as ImagePicker from 'expo-image-picker';
 import Constants from 'expo-constants';
@@ -32,9 +32,11 @@ import Notifications from './components/Notifications';
 import MediaVideo from './components/MediaVideo';
 import { sendSocialPush } from './push';
 
-ExpoNotifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
-});
+if (Platform.OS !== 'web') {
+  ExpoNotifications.setNotificationHandler({
+    handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
+  });
+}
 
 type Post = {
   id: string;
@@ -57,10 +59,16 @@ export default function HomeScreen() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [authMethod, setAuthMethod] = useState<'email' | 'sms' | 'whatsapp'>('email');
+  const [pendingPhone, setPendingPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+91');
   const [otp, setOtp] = useState('');
+  const [signupMode, setSignupMode] = useState(false);
+  const [signupName, setSignupName] = useState('');
+  const [signupUsername, setSignupUsername] = useState('');
+  const [authMethod, setAuthMethod] = useState<'email' | 'sms' | 'whatsapp' | 'backup'>('email');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
   const [caption, setCaption] = useState('');
   const [tagUsernames, setTagUsernames] = useState('');
   const [pickedImage, setPickedImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
@@ -258,7 +266,12 @@ export default function HomeScreen() {
         return;
       }
     }
-    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name, username: username || null, bio: bio || null, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
+    const cleanUsername = username.trim().toLowerCase();
+    if (cleanUsername && !/^[a-z0-9._]{3,30}$/.test(cleanUsername)) {
+      Alert.alert('यूज़रनेम सही नहीं है', 'यूज़रनेम 3 से 30 अक्षरों का हो और उसमें केवल a-z, 0-9, dot या underscore हों।');
+      return;
+    }
+    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, full_name: name.trim(), username: cleanUsername || null, bio: bio.trim() || null, ...(pickedAvatar ? { avatar_url: avatarPath } : {}) }, { onConflict: 'id' });
     setProfileBusy(false);
     if (error) {
       if (newlyUploadedAvatarPath) await supabase.storage.from('avatars').remove([newlyUploadedAvatarPath]);
@@ -303,67 +316,121 @@ export default function HomeScreen() {
   }
 
   async function sendCode() {
-    if (busy) return;
+    const cleanEmail = email.trim().toLowerCase();
+    setAuthMessage('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setAuthMessage('कृपया सही ईमेल पता लिखें।');
+      return;
+    }
     setBusy(true);
     try {
-      if (authMethod === 'email') {
-        const cleanEmail = email.trim().toLowerCase();
-        if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
-          Alert.alert('ईमेल जाँचें', 'सही ईमेल पता लिखें।');
-          return;
-        }
-        const { error } = await supabase.auth.signInWithOtp({
-          email: cleanEmail,
-          options: { shouldCreateUser: true },
-        });
-        if (error) {
-          const message = error.message.toLowerCase();
-          if (message.includes('rate limit') || message.includes('too many requests')) {
-            Alert.alert('ईमेल सीमा पूरी हुई', 'Supabase ने बहुत अधिक ईमेल अनुरोधों के कारण OTP रोक दिया है। अभी बार-बार कोशिश न करें। ईमेल भेजने की सीमा बढ़ाने के लिए Custom SMTP सेट करना होगा।');
-          } else {
-            Alert.alert('OTP नहीं भेजा गया', error.message);
-          }
-          return;
-        }
-        setEmail(cleanEmail);
-      } else {
-        const rawPhone = phone.trim().replace(/[\\s()-]/g, '');
-        const cleanPhone = /^\\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
-        if (!/^\\+[1-9]\\d{7,14}$/.test(cleanPhone)) {
-          Alert.alert('मोबाइल नंबर जाँचें', 'देश कोड सहित सही नंबर लिखें, जैसे +919876543210।');
-          return;
-        }
-        const { error } = await supabase.auth.signInWithOtp({
-          phone: cleanPhone,
-          options: { channel: authMethod === 'whatsapp' ? 'whatsapp' : 'sms' },
-        });
-        if (error) {
-          Alert.alert('OTP नहीं भेजा गया', error.message);
-          return;
-        }
-        setPhone(cleanPhone);
+      if (signupMode && (!signupName.trim() || !/^[a-z0-9._]{3,30}$/i.test(signupUsername.trim()))) {
+        setAuthMessage('पूरा नाम भरें और यूज़रनेम 3 से 30 अक्षरों का रखें।');
+        return;
       }
-      setOtpSent(true);
+      if (signupMode) {
+        const cleanUsername = signupUsername.trim().toLowerCase();
+        const { data: existingUsername, error: usernameCheckError } = await supabase
+          .from('profiles').select('id').eq('username', cleanUsername).maybeSingle();
+        if (usernameCheckError) {
+          setAuthMessage('यूज़रनेम जाँच नहीं हो पाई। थोड़ी देर बाद फिर कोशिश करें।');
+          return;
+        }
+        if (existingUsername) {
+          setAuthMessage('यह यूज़रनेम पहले से लिया जा चुका है। दूसरा यूज़रनेम चुनें।');
+          return;
+        }
+      }
+      const { error } = await supabase.auth.signInWithOtp({ email: cleanEmail, options: { data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase() } : undefined } });
+      if (error) {
+        setAuthMessage(error.message.includes('535')
+          ? 'ईमेल सर्वर की SMTP लॉगिन जानकारी अस्वीकार हुई (535)। OTP नहीं भेजा गया; सर्वर सेटिंग ठीक होने तक आगे नहीं बढ़ेगा।'
+          : `OTP नहीं भेजा गया: ${error.message}`);
+        return;
+      }
+      setEmail(cleanEmail);
       setOtp('');
-      Alert.alert('OTP अनुरोध स्वीकार हुआ', 'अगर ईमेल टेम्पलेट में {{ .Token }} लगा है और ईमेल भेजने की सेवा चालू है, तो 6 अंकों का कोड आएगा।');
-    } catch (error: any) {
-      Alert.alert('कनेक्शन में समस्या', error?.message ?? 'नेटवर्क या Supabase से संपर्क नहीं हो पाया।');
+      setOtpSent(true);
+      setAuthMessage('OTP भेज दिया गया है। अपना ईमेल देखकर 6 अंकों का कोड डालें।');
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP भेजते समय समस्या आई।');
     } finally {
       setBusy(false);
     }
   }
 
   async function verifyCode() {
-    if (!/^\d{6}$/.test(otp.trim())) {
-      Alert.alert('OTP जाँचें', '6 अंकों का OTP डालें।');
+    setAuthMessage('');
+    if (otp.trim().length < 6) {
+      setAuthMessage('ईमेल पर आया 6 अंकों का  OTP डालें।');
       return;
     }
     setBusy(true);
-    const result = authMethod === 'email'
-      ? await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: otp.trim(), type: 'email' })
-      : await supabase.auth.verifyOtp({ phone: phone.trim(), token: otp.trim(), type: 'sms' });
-    setBusy(false);
-    if (result.error) Alert.alert('लॉगिन नहीं हुआ', result.error.message);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: otp.trim(),
+        type: 'email',
+      });
+      if (error) setAuthMessage(`लॉगिन नहीं हुआ: ${error.message}`);
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP सत्यापित करते समय समस्या आई।');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendPhoneCode() {
+    setAuthMessage('');
+    const rawPhone = phone.trim().replace(/[\s()-]/g, '');
+    const cleanPhone = `${countryCode}${rawPhone}`.replace(/[\s()-]/g, '');
+    if (!/^\+[1-9]\d{7,14}$/.test(cleanPhone)) {
+      setAuthMessage('सही मोबाइल नंबर लिखें। भारत के नंबर के लिए +91 लगाएँ।');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: cleanPhone,
+        options: {
+          ...(authMethod === 'whatsapp' ? { channel: 'whatsapp' as const } : { channel: 'sms' as const }),
+          data: signupMode ? { full_name: signupName.trim(), username: signupUsername.trim().toLowerCase() } : undefined,
+        },
+      });
+      if (error) {
+        const normalizedError = error.message.toLowerCase().replace(/[_-]+/g, ' ');
+        setAuthMessage(normalizedError.includes('phone provider') || normalizedError.includes('phone sms')
+          ? 'मोबाइल OTP सेवा अभी Supabase में चालू नहीं है। नंबर सही है, लेकिन SMS प्रदाता जोड़कर सक्रिय किए बिना OTP नहीं भेजा जा सकता।'
+          : `OTP नहीं भेजा गया: ${error.message}`);
+      }
+      else {
+        setPendingPhone(cleanPhone);
+        setOtp('');
+        setOtpSent(true);
+        setAuthMessage(`${authMethod === 'whatsapp' ? 'WhatsApp' : 'SMS'} OTP भेजने का अनुरोध सफल हुआ।`);
+      }
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP भेजते समय समस्या आई।');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyPhoneCode() {
+    setAuthMessage('');
+    if (otp.trim().length !== 6) {
+      setAuthMessage('कृपया 6 अंकों का OTP डालें।');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token: otp.trim(), type: 'sms' });
+      if (error) setAuthMessage(`लॉगिन नहीं हुआ: ${error.message}`);
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'OTP सत्यापित करते समय समस्या आई।');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function loadPosts(append = false) {
@@ -582,46 +649,44 @@ export default function HomeScreen() {
           <Text style={styles.logo}>RAJAN SOCIAL</Text>
           <Text style={styles.tagline}>दुनिया से जुड़ने का नया अंदाज़ 🌍</Text>
           <View style={styles.panel}>
-            <Text style={styles.heading}>{otpSent ? 'OTP सत्यापित करें' : 'स्वागत है!'}</Text>
+            <Text style={styles.heading}>{otpSent ? 'OTP डालें' : signupMode ? 'नया अकाउंट बनाएँ' : 'लॉगिन का तरीका चुनें'}</Text>
+            {!otpSent && <TouchableOpacity onPress={() => { setSignupMode(!signupMode); setAuthMessage(''); }}><Text style={styles.link}>{signupMode ? 'पहले से अकाउंट है? लॉगिन करें' : 'नया अकाउंट बनाना है? साइन अप करें'}</Text></TouchableOpacity>}
+            {!otpSent && signupMode && <>
+              <TextInput style={styles.input} value={signupName} onChangeText={setSignupName} placeholder="पूरा नाम" autoCapitalize="words" />
+              <TextInput style={styles.input} value={signupUsername} onChangeText={setSignupUsername} placeholder="यूज़रनेम (जैसे rajan123)" autoCapitalize="none" />
+            </>}
+            {!otpSent && <View style={styles.authMethods}>
+              {([['email', 'ईमेल'], ['sms', 'मोबाइल SMS'], ['whatsapp', 'WhatsApp']] as const).map(([method, label]) => (
+                <TouchableOpacity key={method} style={[styles.authMethodButton, authMethod === method && styles.authMethodActive]} onPress={() => { setAuthMethod(method); setOtpSent(false); setOtp(''); setAuthMessage(''); }}>
+                  <Text style={[styles.authMethodText, authMethod === method && styles.authMethodTextActive]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>}
             <Text style={styles.muted}>
-              {otpSent ? (authMethod === 'email' ? email : phone) + ' पर भेजा गया 6 अंकों का कोड डालें।' : 'ईमेल, SMS या WhatsApp से लॉगिन करें।'}
+              {otpSent ? `${authMethod === 'email' ? email : phone} पर भेजा गया 6 अंकों का कोड डालें।` : authMethod === 'email' ? 'ईमेल से सुरक्षित लॉगिन या नया अकाउंट बनाएँ।' : authMethod === 'sms' ? 'मोबाइल नंबर पर SMS OTP मँगाएँ।' : 'WhatsApp पर OTP मँगाएँ।'}
             </Text>
-            {!otpSent && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-                {([
-                  ['email', 'ईमेल'],
-                  ['sms', 'मोबाइल SMS'],
-                  ['whatsapp', 'WhatsApp'],
-                ] as const).map(([method, label]) => (
-                  <TouchableOpacity key={method} onPress={() => setAuthMethod(method)} style={[styles.secondaryButton, { flexGrow: 1, marginTop: 0, backgroundColor: authMethod === method ? '#7c3aed' : '#45405f' }]}>
-                    <Text style={styles.buttonText}>{label}</Text>
-                  </TouchableOpacity>
-                ))}
+            {!!authMessage && <Text accessibilityRole="alert" style={styles.authMessage}>{authMessage}</Text>}
+            {!otpSent && authMethod === 'email' ? (
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="आपका ईमेल"
+                placeholderTextColor="#888"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={styles.input}
+              />
+            ) : !otpSent && (authMethod === 'sms' || authMethod === 'whatsapp') ? (
+              <>
+              <View style={styles.phoneRow}>
+                <TextInput value={countryCode} onChangeText={(value) => setCountryCode(value.startsWith('+') ? value.replace(/[^+\d]/g, '') : '+' + value.replace(/\D/g, ''))} placeholder="+91" placeholderTextColor="#888" keyboardType="phone-pad" style={[styles.input, styles.countryCodeInput]} maxLength={5} />
+                <TextInput value={phone} onChangeText={(value) => setPhone(value.replace(/\D/g, ''))} placeholder="मोबाइल नंबर" placeholderTextColor="#888" keyboardType="phone-pad" style={[styles.input, styles.phoneNumberInput]} />
               </View>
-            )}
-            {!otpSent ? (
-              authMethod === 'email' ? (
-                <TextInput
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="आपका ईमेल"
-                  placeholderTextColor="#888"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={styles.input}
-                />
-              ) : (
-                <TextInput
-                  value={phone}
-                  onChangeText={setPhone}
-                  placeholder="मोबाइल नंबर (+91...)"
-                  placeholderTextColor="#888"
-                  keyboardType="phone-pad"
-                  autoCapitalize="none"
-                  style={styles.input}
-                />
-              )
+              <View style={styles.countryQuickRow}>
+                {[['भारत','+91'],['अमेरिका/कनाडा','+1'],['यूके','+44'],['नेपाल','+977'],['बांग्लादेश','+880'],['UAE','+971']].map(([country, code]) => <TouchableOpacity key={code} onPress={() => setCountryCode(code)} style={[styles.countryQuickButton, countryCode === code && styles.authMethodActive]}><Text style={styles.authMethodText}>{country} {code}</Text></TouchableOpacity>)}
+              </View>
+              </>
             ) : (
               <TextInput
                 value={otp}
@@ -636,13 +701,13 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={[styles.primaryButton, busy && styles.disabled]}
               disabled={busy}
-              onPress={otpSent ? verifyCode : sendCode}
+              onPress={otpSent ? (authMethod === 'email' ? verifyCode : verifyPhoneCode) : authMethod === 'email' ? sendCode : sendPhoneCode}
             >
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : (authMethod === 'email' ? 'ईमेल पर OTP भेजें' : authMethod === 'whatsapp' ? 'WhatsApp पर OTP भेजें' : 'SMS पर OTP भेजें')}</Text>}
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{otpSent ? 'OTP सत्यापित करें' : authMethod === 'email' ? 'ईमेल पर OTP भेजें' : authMethod === 'sms' ? 'SMS OTP भेजें' : 'WhatsApp OTP भेजें'}</Text>}
             </TouchableOpacity>
             {otpSent && (
-              <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(''); }}>
-                <Text style={styles.link}>वापस जाएँ / दूसरा तरीका चुनें</Text>
+              <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(''); setAuthMessage(''); }}>
+                <Text style={styles.link}>वापस जाएँ / तरीका बदलें</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -676,7 +741,7 @@ export default function HomeScreen() {
       <CreatorEarnings userId={session.user.id} />
       <FinanceLedger userId={session.user.id} />
       <EmergencyCenter userId={session.user.id} />
-      <StoriesBar userId={session.user.id} />
+      <StoriesBar userId={session.user.id} dataSaverEnabled={dataSaverEnabled} />
       <PeopleSearch userId={session.user.id} />
       <AccountSettings userId={session.user.id} onNotificationsPreferenceChange={() => setPushRegistrationVersion((value) => value + 1)} onDataSaverPreferenceChange={setDataSaverEnabled} />
       <Notifications userId={session.user.id} />
@@ -720,6 +785,10 @@ export default function HomeScreen() {
       ) : (
         <FlatList
           data={posts}
+          initialNumToRender={dataSaverEnabled ? 4 : 8}
+          maxToRenderPerBatch={dataSaverEnabled ? 3 : 8}
+          windowSize={dataSaverEnabled ? 5 : 9}
+          updateCellsBatchingPeriod={dataSaverEnabled ? 100 : 50}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.feed}
           ListEmptyComponent={<Text style={styles.muted}>अभी कोई सार्वजनिक पोस्ट नहीं है। पहली पोस्ट आप करें!</Text>}
@@ -774,15 +843,26 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#101018' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101018' },
-  authWrap: { flex: 1, justifyContent: 'center', padding: 22 },
+  authWrap: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: 22, backgroundColor: '#ffffff' },
   logo: { color: '#fff', fontSize: 32, fontWeight: '800', letterSpacing: 1 },
   logoSmall: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },
   tagline: { color: '#aaa', marginTop: 8, marginBottom: 32 },
   panel: { backgroundColor: '#20202c', borderRadius: 18, padding: 20 },
   heading: { color: '#fff', fontSize: 19, fontWeight: '700' },
   muted: { color: '#aaa', marginTop: 7, lineHeight: 20 },
-  input: { backgroundColor: '#151520', color: '#fff', borderColor: '#39394b', borderWidth: 1, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 13, marginTop: 18, fontSize: 16 },
-  primaryButton: { backgroundColor: '#7c3aed', borderRadius: 11, padding: 14, alignItems: 'center', marginTop: 16, minHeight: 48, justifyContent: 'center' },
+  authMessage: { color: '#b42318', marginTop: 12, lineHeight: 20, fontSize: 14, fontWeight: '600' },
+  authMethods: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  authMethodButton: { borderWidth: 1, borderColor: '#dbdbdb', backgroundColor: '#fafafa', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12 },
+  authMethodActive: { backgroundColor: '#e7f3ff', borderColor: '#3897f0' },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  countryCodeInput: { width: 82 },
+  phoneNumberInput: { flex: 1 },
+  countryQuickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  countryQuickButton: { borderWidth: 1, borderColor: '#dbdbdb', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: '#fafafa' },
+  authMethodText: { color: '#555555', fontSize: 13, fontWeight: '600' },
+  authMethodTextActive: { color: '#1877c9' },
+  input: { backgroundColor: '#fafafa', color: '#262626', borderColor: '#dbdbdb', borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 13, marginTop: 12, fontSize: 16 },
+  primaryButton: { backgroundColor: '#0095f6', borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 16, minHeight: 48, justifyContent: 'center' },
   disabled: { opacity: 0.6 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   link: { color: '#c4b5fd', fontWeight: '600', paddingVertical: 10 },

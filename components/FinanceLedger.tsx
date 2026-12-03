@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
 import { supabase } from '../supabase';
 
 type CampaignRow = {
@@ -105,41 +106,45 @@ export default function FinanceLedger({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     setLoading(true);
     setErrorText('');
-    const [campaignResult, creatorResult, advertiserResult, invoiceResult, expenseResult, taxResult, reconciliationResult] = await Promise.all([
-      supabase.from('finance_campaign_financial_summary')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(50),
-      supabase.from('finance_creator_account_summary')
-        .select('*')
-        .eq('creator_user_id', userId)
-        .limit(50),
-      supabase.from('finance_advertiser_account_summary')
-        .select('*')
-        .eq('owner_user_id', userId)
-        .limit(50),
-      supabase.from('finance_invoice_summary').select('*').order('issued_at', { ascending: false }).limit(50),
-      supabase.from('finance_platform_expense_summary').select('*').order('expense_month', { ascending: false }).limit(50),
-      supabase.from('finance_tax_period_summary').select('*').order('tax_period', { ascending: false }).limit(50),
-      supabase.from('finance_reconciliation_summary').select('*').order('statement_date', { ascending: false }).limit(50),
-    ]);
+    try {
+      const [campaignResult, creatorResult, advertiserResult, invoiceResult, expenseResult, taxResult, reconciliationResult] = await Promise.all([
+        supabase.from('finance_campaign_financial_summary')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(50),
+        supabase.from('finance_creator_account_summary')
+          .select('*')
+          .eq('creator_user_id', userId)
+          .limit(50),
+        supabase.from('finance_advertiser_account_summary')
+          .select('*')
+          .eq('owner_user_id', userId)
+          .limit(50),
+        supabase.from('finance_invoice_summary').select('*').order('issued_at', { ascending: false }).limit(50),
+        supabase.from('finance_platform_expense_summary').select('*').order('expense_month', { ascending: false }).limit(50),
+        supabase.from('finance_tax_period_summary').select('*').order('tax_period', { ascending: false }).limit(50),
+        supabase.from('finance_reconciliation_summary').select('*').order('statement_date', { ascending: false }).limit(50),
+      ]);
 
-    const firstError = campaignResult.error || creatorResult.error || advertiserResult.error ||
-      invoiceResult.error || expenseResult.error || taxResult.error || reconciliationResult.error;
-    if (firstError) {
-      setErrorText(firstError.message);
+      const firstError = campaignResult.error || creatorResult.error || advertiserResult.error ||
+        invoiceResult.error || expenseResult.error || taxResult.error || reconciliationResult.error;
+      if (firstError) {
+        setErrorText(firstError.message);
+        return;
+      }
+
+      setCampaigns((campaignResult.data ?? []) as CampaignRow[]);
+      setCreatorRows((creatorResult.data ?? []) as CreatorRow[]);
+      setAdvertiserRows((advertiserResult.data ?? []) as AdvertiserRow[]);
+      setInvoiceRows((invoiceResult.data ?? []) as InvoiceRow[]);
+      setExpenseRows((expenseResult.data ?? []) as ExpenseSummaryRow[]);
+      setTaxRows((taxResult.data ?? []) as TaxSummaryRow[]);
+      setReconciliationRows((reconciliationResult.data ?? []) as ReconciliationRow[]);
+    } catch (error) {
+      setErrorText(error instanceof Error ? error.message : 'नेटवर्क समस्या के कारण हिसाब लोड नहीं हुआ।');
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setCampaigns((campaignResult.data ?? []) as CampaignRow[]);
-    setCreatorRows((creatorResult.data ?? []) as CreatorRow[]);
-    setAdvertiserRows((advertiserResult.data ?? []) as AdvertiserRow[]);
-    setInvoiceRows((invoiceResult.data ?? []) as InvoiceRow[]);
-    setExpenseRows((expenseResult.data ?? []) as ExpenseSummaryRow[]);
-    setTaxRows((taxResult.data ?? []) as TaxSummaryRow[]);
-    setReconciliationRows((reconciliationResult.data ?? []) as ReconciliationRow[]);
-    setLoading(false);
   }, [userId]);
 
   useEffect(() => {

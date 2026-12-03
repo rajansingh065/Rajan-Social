@@ -1,50 +1,38 @@
-# Email OTP setup (Supabase)
+# Rajan Social: Email और Phone OTP सेटअप
 
-This guide is for the project owner or a trusted adult helping configure the Supabase project. Do not put SMTP passwords, provider API keys, Supabase secret keys, or one-time login codes in this repository, screenshots, or chat.
+यह गाइड उस प्रोजेक्ट एडमिन/अभिभावक के लिए है जो Supabase Auth सेटिंग संभालता है। SMTP पासवर्ड, API key, फोन-provider secret या Expo token कभी GitHub, ऐप कोड या ChatGPT चैट में न डालें। इन्हें केवल संबंधित provider के सुरक्षित dashboard में भरें।
 
-## 1. Configure the Magic Link / OTP email template
+## 1. Email OTP
 
-1. Open the Supabase Dashboard and select the Rajan Social project.
-2. Go to **Authentication → Emails → Templates → Magic Link** (the exact navigation label can vary slightly).
-3. Keep the template subject short, for example: `Your Rajan Social OTP code`.
-4. Set the message body to the following HTML:
+1. Supabase Dashboard में सही Rajan Social project खोलें।
+2. **Authentication → Providers → Email** में Email provider चालू रखें। Email confirmation/OTP verification बंद न करें।
+3. **Authentication → SMTP Settings** में custom SMTP चालू करें।
+4. अपने transactional email provider से मिले SMTP host, port, username और SMTP password भरें। साथ में verified sender email और sender name `Rajan Social` रखें। SMTP password की जगह सामान्य API key न डालें।
+5. Sender domain पर provider द्वारा दिए गए SPF और DKIM records लगाएँ; उपलब्ध हो तो DMARC भी सेट करें।
+6. **Authentication → Email Templates** में OTP template में `{{ .Token }}` दिखना चाहिए। Magic-link-only template से OTP स्क्रीन पर कोड नहीं मिलेगा।
+7. **Authentication → Rate Limits** में सुरक्षित limits रखें; शुरुआती setup में बार-बार OTP भेजकर limit न बढ़ाएँ।
+8. एक अधिकृत test mailbox से signup और login दोनों जाँचें। Inbox के साथ Spam/Junk भी देखें।
 
-```html
-<h2>Rajan Social verification</h2>
-<p>Enter this 6-digit code in the app:</p>
-<h1>{{ .Token }}</h1>
-<p>This code is for your sign-in. Do not share it with anyone.</p>
-```
+### मौजूदा जाँच में मिला मुद्दा
 
-5. Save the template. The `{{ .Token }}` variable is required for a numeric email OTP. A template using `{{ .ConfirmationURL }}` sends a confirmation link instead.
+पहले SMTP test में `535 Authentication failed` मिला था। इसलिए SMTP username/password, चुना हुआ SMTP port और provider account की SMTP अनुमति दोबारा जाँचें। सही credentials सेव होने के बाद ही असली email delivery को verified मानें।
 
-## 2. Configure email delivery (SMTP)
+## 2. Phone OTP / WhatsApp OTP
 
-Supabase's built-in email sender has strict sending limits and is not intended for production delivery. If Auth logs show HTTP 429 / rate-limit errors, stop repeatedly requesting codes and configure a supported custom SMTP provider in **Authentication → SMTP Settings**.
+अभी Supabase Auth में phone provider disabled होने की त्रुटि मिली थी। इसलिए ऐप का SMS/WhatsApp बटन अकेले OTP नहीं भेज सकता। अधिकृत वयस्क एडमिन को **Authentication → Providers → Phone** में provider चालू करके उसके credentials सुरक्षित रूप से सेट करने होंगे। भारत में bulk/transactional SMS के लिए लागू sender और DLT नियम भी पूरे करने होंगे। WhatsApp delivery के लिए provider पर WhatsApp channel अलग से सक्षम होना चाहिए।
 
-The project owner should:
-- choose a reputable SMTP/email provider and verify the sender domain/address;
-- enter the provider's SMTP host, port, username, password, and sender details directly in the Supabase Dashboard;
-- keep credentials private and never commit them to source control or share them in chat;
-- check the provider's sending limits and domain authentication (SPF/DKIM/DMARC) before testing.
+सेटअप के बाद एक test number से OTP भेजना और verify करना दोनों जाँचें। Provider चालू न हो तो ऐप में Phone OTP को चालू/काम करता हुआ न बताएं।
 
-Do not ask a minor to purchase a service or handle billing credentials. A parent/guardian or the adult account owner should manage any paid provider and its secrets.
+## 3. सुरक्षा और रिलीज़ चेक
 
-## 3. Test carefully
+- Email/phone verification को bypass न करें और auto-confirm चालू करके production login का विकल्प न बनाएं।
+- Service-role key, SMTP password, SMS provider secret या WhatsApp secret केवल server/provider dashboard में रखें; mobile app में केवल Supabase publishable key रहती है।
+- OTP expiry और rate limits की जाँच करें।
+- Production से पहले नए test account, existing account login, गलत OTP, expired OTP और resend cooldown जाँचें।
+- सफल configuration के बाद ही वास्तविक delivery को पास मानें; TypeScript या Expo export सफल होना email/SMS delivery का प्रमाण नहीं है।
 
-1. Wait for any existing Auth rate limit to clear; do not spam the send-code button.
-2. In Rajan Social, request one email code for an address you control.
-3. Confirm the email contains a six-digit code and no sign-up link.
-4. Enter the code in the app and verify that sign-in completes.
-5. Check Supabase Auth logs for successful email delivery and absence of 429 errors.
+## आधिकारिक दस्तावेज़
 
-## Troubleshooting
-
-- **Email contains a button/link:** re-check that the Magic Link template body uses `{{ .Token }}`, not `{{ .ConfirmationURL }}`.
-- **No email / 429:** check Auth logs and SMTP provider delivery logs; wait for the rate limit window, then test once.
-- **Code arrives but verification fails:** confirm the app uses the email OTP verification flow and that the code has not expired or already been used.
-- **Network error:** check device connectivity and the Supabase project URL/status; a browser link-opening error is not proof that email OTP verification itself failed.
-
-## Current project status
-
-The app's send-code UI now handles rate-limit and network errors more clearly. GitHub CI checks validate source and exports, but they do not send a real email. Email-template configuration, custom SMTP, and a successful end-to-end email OTP test must be verified separately before calling email sign-in ready.
+- [Supabase custom SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp)
+- [Supabase Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+- [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)

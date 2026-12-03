@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
 import { supabase } from '../supabase';
 import type { Database } from '../types/database.types';
 
@@ -43,15 +44,25 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
   }
 
   async function updateSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+    if (savingKey !== null) return;
     const previous = settings[key];
     setSettings((current) => ({ ...current, [key]: value }));
     setSavingKey(key);
     const patch = { [key]: value } as unknown as Database['public']['Tables']['profiles']['Update'];
-    const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
-    setSavingKey(null);
-    if (error) {
+    let saveError: string | null = null;
+    let saved = false;
+    try {
+      const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('id').maybeSingle();
+      saveError = error?.message ?? null;
+      saved = Boolean(data);
+    } catch (caught) {
+      saveError = caught instanceof Error ? caught.message : 'नेटवर्क समस्या हुई। कृपया दोबारा कोशिश करें।';
+    } finally {
+      setSavingKey(null);
+    }
+    if (saveError || !saved) {
       setSettings((current) => ({ ...current, [key]: previous }));
-      Alert.alert('सेटिंग सेव नहीं हुई', error.message);
+      Alert.alert('सेटिंग सेव नहीं हुई', saveError ?? 'आपकी प्रोफाइल अपडेट नहीं हुई। कृपया दोबारा लॉगिन करके फिर कोशिश करें।');
     } else if (key === 'data_saver_enabled') {
       onDataSaverPreferenceChange?.(value as boolean);
     } else if (key === 'notifications_enabled') {
@@ -79,7 +90,7 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
               ['following', 'फॉलोअर्स'],
               ['none', 'कोई नहीं'],
             ] as const).map(([option, label]) => (
-              <TouchableOpacity key={option} onPress={() => updateSetting('allow_messages_from', option)}
+              <TouchableOpacity key={option} disabled={savingKey !== null} onPress={() => updateSetting('allow_messages_from', option)}
                 style={[styles.messageOption, value === option && styles.messageOptionActive]}>
                 <Text style={[styles.messageOptionText, value === option && styles.messageOptionTextActive]}>{label}</Text>
               </TouchableOpacity>
@@ -88,6 +99,7 @@ export default function AccountSettings({ userId, onNotificationsPreferenceChang
         ) : (
           <Switch
             value={typeof value === 'boolean' ? value : value === 'everyone'}
+            disabled={savingKey !== null}
             onValueChange={(enabled) => updateSetting(key, ((key === 'allow_comments_from') ? (enabled ? 'everyone' : 'none') : enabled) as Settings[typeof key])}
             trackColor={{ false: '#4b4b5b', true: '#7652b5' }}
             thumbColor={(typeof value === 'boolean' ? value : value === 'everyone') ? '#fff' : '#d1d1d8'}

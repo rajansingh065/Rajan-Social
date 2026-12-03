@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { Alert, Linking, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
+import TextInput from './AppTextInput';
 
 type Contact = { name: string; phone: string };
 type SavedLocation = { latitude: number; longitude: number; capturedAt: string; accuracy: number | null };
@@ -37,13 +39,14 @@ export default function EmergencyCenter({ userId }: { userId: string }) {
 
   async function addContact() {
     const cleanName = name.trim().slice(0, 40);
-    const cleanPhone = phone.replace(/[^0-9+]/g, '');
+    const trimmedPhone = phone.trim();
+    const cleanPhone = trimmedPhone.replace(/[\s().-]/g, '');
     const digits = cleanPhone.replace(/\D/g, '');
-    if (!cleanName || digits.length < 10 || digits.length > 13) {
-      Alert.alert('जानकारी जाँचें', 'नाम और सही मोबाइल नंबर लिखें।');
+    if (!cleanName || !/^\+?\d+$/.test(cleanPhone) || digits.length < 8 || digits.length > 15) {
+      Alert.alert('जानकारी जाँचें', 'नाम और सही मोबाइल नंबर लिखें। देश कोड सहित नंबर 8 से 15 अंकों का हो सकता है।');
       return;
     }
-    if (contacts.some((item) => item.phone === cleanPhone)) {
+    if (contacts.some((item) => item.phone.replace(/\D/g, '') === digits)) {
       Alert.alert('नंबर पहले से है', 'यह नंबर Emergency Contacts में पहले से जुड़ा है।');
       return;
     }
@@ -134,7 +137,7 @@ export default function EmergencyCenter({ userId }: { userId: string }) {
       </View>
       <Text style={styles.section}>परिवार के इमरजेंसी नंबर</Text>
       <TextInput value={name} onChangeText={setName} placeholder="परिवार के सदस्य का नाम" placeholderTextColor="#888" style={styles.input} maxLength={40} />
-      <TextInput value={phone} onChangeText={setPhone} placeholder="मोबाइल नंबर" placeholderTextColor="#888" style={styles.input} keyboardType="phone-pad" maxLength={16} />
+      <TextInput value={phone} onChangeText={setPhone} placeholder="मोबाइल नंबर (देश कोड सहित)" placeholderTextColor="#888" style={styles.input} keyboardType="phone-pad" maxLength={24} />
       <TouchableOpacity style={styles.add} onPress={() => void addContact()}><Text style={styles.addText}>+ नंबर जोड़ें</Text></TouchableOpacity>
       {contacts.length === 0 ? <Text style={styles.note}>अभी कोई नंबर नहीं जोड़ा गया। नंबर इसी फोन में सेव होंगे।</Text> : contacts.map((item) => (
         <View key={item.phone} style={styles.contactRow}>
