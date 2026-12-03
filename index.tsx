@@ -57,6 +57,7 @@ export default function HomeScreen() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+91');
   const [otp, setOtp] = useState('');
   const [signupMode, setSignupMode] = useState(false);
   const [signupName, setSignupName] = useState('');
@@ -362,7 +363,7 @@ export default function HomeScreen() {
   async function sendPhoneCode() {
     setAuthMessage('');
     const rawPhone = phone.trim().replace(/[\s()-]/g, '');
-    const cleanPhone = /^\d{10}$/.test(rawPhone) ? '+91' + rawPhone : rawPhone;
+    const cleanPhone = `${countryCode}${rawPhone}`.replace(/[\s()-]/g, '');
     if (!/^\+[1-9]\d{7,14}$/.test(cleanPhone)) {
       setAuthMessage('सही मोबाइल नंबर लिखें। भारत के नंबर के लिए +91 लगाएँ।');
       return;
@@ -650,7 +651,13 @@ export default function HomeScreen() {
                 style={styles.input}
               />
             ) : !otpSent && (authMethod === 'sms' || authMethod === 'whatsapp') ? (
-              <TextInput value={phone} onChangeText={setPhone} placeholder="मोबाइल नंबर (+91...)" placeholderTextColor="#888" keyboardType="phone-pad" style={styles.input} />
+              <View style={styles.phoneRow}>
+                <TextInput value={countryCode} onChangeText={(value) => setCountryCode(value.startsWith('+') ? value.replace(/[^+\d]/g, '') : '+' + value.replace(/\D/g, ''))} placeholder="+91" placeholderTextColor="#888" keyboardType="phone-pad" style={[styles.input, styles.countryCodeInput]} maxLength={5} />
+                <TextInput value={phone} onChangeText={(value) => setPhone(value.replace(/\D/g, ''))} placeholder="मोबाइल नंबर" placeholderTextColor="#888" keyboardType="phone-pad" style={[styles.input, styles.phoneNumberInput]} />
+              </View>
+              <View style={styles.countryQuickRow}>
+                {['+91', '+1', '+44', '+977', '+880', '+971'].map((code) => <TouchableOpacity key={code} onPress={() => setCountryCode(code)} style={[styles.countryQuickButton, countryCode === code && styles.authMethodActive]}><Text style={styles.authMethodText}>{code}</Text></TouchableOpacity>)}
+              </View>
             ) : (
               <TextInput
                 value={otp}
