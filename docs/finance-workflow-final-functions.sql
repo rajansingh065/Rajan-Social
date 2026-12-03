@@ -70,6 +70,123 @@ end;
 $function$
 
 
+CREATE OR REPLACE FUNCTION public.finance_create_invoice_draft_atomic(p_actor_user_id uuid, p_advertiser_id uuid, p_campaign_id uuid, p_invoice_number text, p_subtotal numeric, p_tax_amount numeric, p_total_amount numeric, p_bill_to_snapshot jsonb, p_line_items jsonb, p_invoice_file_path text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid;
+begin
+  if p_actor_user_id is null or not exists (
+    select 1 from public.platform_owner_registry o where o.owner_id=p_actor_user_id
+  ) then raise exception 'platform_owner_only' using errcode='42501'; end if;
+  if p_subtotal < 0 or p_tax_amount < 0 or p_total_amount <> p_subtotal + p_tax_amount then
+    raise exception 'invoice_total_must_equal_subtotal_plus_tax';
+  end if;
+  if p_invoice_file_path is not null and p_invoice_file_path not like p_actor_user_id::text || '/invoice/%' then
+    raise exception 'invoice_file_must_be_in_owner_invoice_folder';
+  end if;
+  if jsonb_typeof(p_line_items) <> 'array' or jsonb_array_length(p_line_items)=0 then
+    raise exception 'invoice_requires_line_items';
+  end if;
+  insert into public.finance_invoices(
+    advertiser_id,campaign_id,invoice_number,subtotal,tax_amount,total_amount,
+    currency,bill_to_snapshot,line_items,invoice_file_path,issued_by
+  ) values (
+    p_advertiser_id,p_campaign_id,btrim(p_invoice_number),p_subtotal,p_tax_amount,p_total_amount,
+    'INR',coalesce(p_bill_to_snapshot,'{}'::jsonb),p_line_items,p_invoice_file_path,p_actor_user_id
+  ) returning id into v_id;
+  insert into public.finance_invoice_events(invoice_id,status,reason,changed_by)
+  values (v_id,'draft','Draft invoice created; not issued or paid',p_actor_user_id);
+  return v_id;
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.finance_create_reconciliation_batch_atomic(p_actor_user_id uuid, p_provider_name text, p_statement_reference text, p_statement_date date, p_opening_balance numeric, p_closing_balance numeric, p_total_credits numeric, p_total_debits numeric, p_statement_object_path text, p_idempotency_key text, p_items jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_id uuid;
+  v_hash text;
+  v_existing_hash text;
+  v_item jsonb;
+  v_count integer;
+  v_credits numeric;
+  v_debits numeric;
+begin
+  if p_actor_user_id is null or not exists (
+    select 1 from public.platform_owner_registry o where o.owner_id=p_actor_user_id
+  ) then raise exception 'platform_owner_only' using errcode='42501'; end if;
+  if p_statement_object_path is not null and p_statement_object_path not like p_actor_user_id::text || '/reconciliation/%' then
+    raise exception 'statement_path_must_be_in_owner_reconciliation_folder';
+  end if;
+  if length(btrim(p_idempotency_key)) < 12 or length(p_idempotency_key) > 160 then
+    raise exception 'invalid_idempotency_key';
+  end if;
+  if jsonb_typeof(p_items) <> 'array' then raise exception 'reconciliation_items_must_be_array'; end if;
+  select count(*) into v_count from jsonb_array_elements(p_items);
+  if v_count < 1 or v_count > 500 then raise exception 'reconciliation_batch_requires_1_to_500_items'; end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_items) x
+    where x->>'direction' not in ('credit','debit')
+       or coalesce((x->>'amount')::numeric,-1) < 0
+       or coalesce(length(btrim(x->>'match_status')),0)=0
+       or x->>'match_status' not in ('needs_review','unmatched','amount_mismatch','duplicate')
+  ) then raise exception 'invalid_reconciliation_item'; end if;
+  select coalesce(sum((x->>'amount')::numeric) filter(where x->>'direction'='credit'),0),
+         coalesce(sum((x->>'amount')::numeric) filter(where x->>'direction'='debit'),0)
+    into v_credits,v_debits
+  from jsonb_array_elements(p_items) x;
+  if v_credits <> p_total_credits or v_debits <> p_total_debits then
+    raise exception 'statement_item_totals_do_not_match_batch_totals';
+  end if;
+  v_hash := encode(extensions.digest(convert_to(
+    jsonb_build_object(
+      'provider',p_provider_name,'statement_reference',p_statement_reference,
+      'statement_date',p_statement_date,'opening_balance',p_opening_balance,
+      'closing_balance',p_closing_balance,'total_credits',p_total_credits,
+      'total_debits',p_total_debits,'items',p_items
+    )::text,'UTF8'),'sha256'),'hex');
+
+  insert into public.finance_reconciliation_batches(
+    provider_name,statement_reference,statement_date,currency,opening_balance,
+    closing_balance,total_credits,total_debits,statement_object_path,imported_by,
+    idempotency_key,request_hash
+  ) values (
+    btrim(p_provider_name),p_statement_reference,p_statement_date,'INR',p_opening_balance,
+    p_closing_balance,p_total_credits,p_total_debits,p_statement_object_path,p_actor_user_id,
+    p_idempotency_key,v_hash
+  )
+  on conflict (idempotency_key) do nothing
+  returning id into v_id;
+
+  if v_id is null then
+    select id,request_hash into v_id,v_existing_hash
+    from public.finance_reconciliation_batches where idempotency_key=p_idempotency_key;
+    if v_existing_hash is distinct from v_hash then raise exception 'idempotency_key_payload_mismatch'; end if;
+    return v_id;
+  end if;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    insert into public.finance_reconciliation_items(
+      batch_id,payment_event_id,external_reference,transaction_date,direction,amount,match_status,notes
+    ) values (
+      v_id,null,nullif(v_item->>'external_reference',''),
+      nullif(v_item->>'transaction_date','')::timestamptz,
+      v_item->>'direction',(v_item->>'amount')::numeric,'needs_review',nullif(v_item->>'notes','')
+    );
+  end loop;
+  return v_id;
+end;
+$function$
+
+
 CREATE OR REPLACE FUNCTION public.finance_post_journal_atomic(p_actor_user_id uuid, p_event_type text, p_source_type text, p_source_id text, p_idempotency_key text, p_memo text, p_lines jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -189,6 +306,60 @@ end;
 $function$
 
 
+CREATE OR REPLACE FUNCTION public.finance_record_platform_expense_atomic(p_actor_user_id uuid, p_vendor_name text, p_expense_category text, p_description text, p_amount numeric, p_tax_amount numeric, p_vendor_invoice_number text, p_receipt_object_path text, p_incurred_at timestamp with time zone)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid;
+begin
+  if p_actor_user_id is null or not exists (
+    select 1 from public.platform_owner_registry o where o.owner_id=p_actor_user_id
+  ) then raise exception 'platform_owner_only' using errcode='42501'; end if;
+  if p_amount <= 0 or p_tax_amount < 0 then raise exception 'invalid_platform_expense_amount'; end if;
+  if p_receipt_object_path is not null and p_receipt_object_path not like p_actor_user_id::text || '/invoice/%' then
+    raise exception 'receipt_path_must_be_in_owner_invoice_folder';
+  end if;
+  insert into public.finance_platform_expenses(
+    vendor_name,expense_category,description,amount,tax_amount,currency,
+    vendor_invoice_number,receipt_object_path,incurred_at,recorded_by
+  ) values (
+    btrim(p_vendor_name),btrim(p_expense_category),btrim(p_description),p_amount,p_tax_amount,'INR',
+    p_vendor_invoice_number,p_receipt_object_path,p_incurred_at,p_actor_user_id
+  ) returning id into v_id;
+  return v_id;
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.finance_record_tax_entry_atomic(p_actor_user_id uuid, p_source_type text, p_source_id text, p_tax_type text, p_direction text, p_taxable_amount numeric, p_tax_rate numeric, p_tax_amount numeric, p_tax_period date, p_journal_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid;
+begin
+  if p_actor_user_id is null or not exists (
+    select 1 from public.platform_owner_registry o where o.owner_id=p_actor_user_id
+  ) then raise exception 'platform_owner_only' using errcode='42501'; end if;
+  if p_direction not in ('payable','input_credit','withheld','refund') then raise exception 'invalid_tax_direction'; end if;
+  if p_taxable_amount < 0 or p_tax_rate < 0 or p_tax_rate > 100 or p_tax_amount < 0 then
+    raise exception 'invalid_tax_amount_or_rate';
+  end if;
+  insert into public.finance_tax_entries(
+    source_type,source_id,tax_type,direction,taxable_amount,tax_rate,tax_amount,
+    tax_period,currency,journal_id,recorded_by
+  ) values (
+    btrim(p_source_type),btrim(p_source_id),btrim(p_tax_type),p_direction,
+    p_taxable_amount,p_tax_rate,p_tax_amount,p_tax_period,'INR',p_journal_id,p_actor_user_id
+  ) returning id into v_id;
+  return v_id;
+end;
+$function$
+
+
 CREATE OR REPLACE FUNCTION public.finance_review_expense_atomic(p_actor_user_id uuid, p_expense_id uuid, p_status text, p_reason text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -241,6 +412,30 @@ end;
 $function$
 
 
+CREATE OR REPLACE FUNCTION public.finance_set_invoice_status_atomic(p_actor_user_id uuid, p_invoice_id uuid, p_status text, p_reason text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid;
+begin
+  if p_actor_user_id is null or not exists (
+    select 1 from public.platform_owner_registry o where o.owner_id=p_actor_user_id
+  ) then raise exception 'platform_owner_only' using errcode='42501'; end if;
+  if p_status not in ('issued','sent','overdue','voided','credited') then
+    raise exception 'invoice_paid_status_requires_verified_payment_provider';
+  end if;
+  if not exists(select 1 from public.finance_invoices i where i.id=p_invoice_id) then
+    raise exception 'invoice_not_found';
+  end if;
+  insert into public.finance_invoice_events(invoice_id,status,reason,changed_by)
+  values (p_invoice_id,p_status,p_reason,p_actor_user_id) returning id into v_id;
+  return v_id;
+end;
+$function$
+
+
 CREATE OR REPLACE FUNCTION public.finance_submit_expense_atomic(p_actor_user_id uuid, p_campaign_id uuid, p_expense_category text, p_description text, p_amount numeric, p_receipt_object_path text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -274,6 +469,7 @@ end;
 $function$
 
 
+
 REVOKE ALL ON FUNCTION public.finance_create_campaign_atomic(uuid,uuid,text,text,text,numeric,numeric,timestamptz,timestamptz,text,uuid,text,text,jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finance_assign_creator_atomic(uuid,uuid,uuid,numeric,jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finance_record_delivery_atomic(uuid,uuid,uuid,uuid,date,timestamptz,timestamptz,integer,numeric,bigint,bigint,bigint,text,text) FROM PUBLIC, anon, authenticated;
@@ -281,10 +477,23 @@ REVOKE ALL ON FUNCTION public.finance_submit_expense_atomic(uuid,uuid,text,text,
 REVOKE ALL ON FUNCTION public.finance_review_expense_atomic(uuid,uuid,text,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finance_set_campaign_status_atomic(uuid,uuid,text,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finance_post_journal_atomic(uuid,text,text,text,text,text,jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.finance_create_campaign_atomic(uuid,uuid,text,text,text,numeric,numeric,timestamptz,timestamptz,text,uuid,text,text,jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.finance_create_invoice_draft_atomic(uuid,uuid,uuid,text,numeric,numeric,numeric,jsonb,jsonb,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finance_set_invoice_status_atomic(uuid,uuid,text,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finance_record_platform_expense_atomic(uuid,text,text,text,numeric,numeric,text,text,timestamptz) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finance_record_tax_entry_atomic(uuid,text,text,text,text,numeric,numeric,numeric,date,uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finance_create_reconciliation_batch_atomic(uuid,text,text,date,numeric,numeric,numeric,numeric,text,text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON ALL FUNCTION public.finance_create_campaign_atomic(uuid,uuid,text,text,text,numeric,numeric,timestamptz,timestamptz,text,uuid,text,text,jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_assign_creator_atomic(uuid,uuid,uuid,numeric,jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_record_delivery_atomic(uuid,uuid,uuid,uuid,date,timestamptz,timestamptz,integer,numeric,bigint,bigint,bigint,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_submit_expense_atomic(uuid,uuid,text,text,numeric,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_review_expense_atomic(uuid,uuid,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_set_campaign_status_atomic(uuid,uuid,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finance_post_journal_atomic(uuid,text,text,text,text,text,jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finance_create_invoice_draft_atomic(uuid,uuid,uuid,text,numeric,numeric,numeric,jsonb,jsonb,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finance_set_invoice_status_atomic(uuid,uuid,text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finance_record_platform_expense_atomic(uuid,text,text,text,numeric,numeric,text,text,timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finance_record_tax_entry_atomic(uuid,text,text,text,text,numeric,numeric,numeric,date,uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finance_create_reconciliation_batch_atomic(uuid,text,text,date,numeric,numeric,numeric,numeric,text,text,jsonb) TO service_role;
+
+ALTER TABLE public.finance_reconciliation_batches ADD COLUMN IF NOT EXISTS idempotency_key text, ADD COLUMN IF NOT EXISTS request_hash text;
+CREATE UNIQUE INDEX IF NOT EXISTS finance_reconciliation_batches_idempotency_key_uidx ON public.finance_reconciliation_batches(idempotency_key);
