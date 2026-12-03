@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Text from './AppText';
 import TextInput from './AppTextInput';
@@ -15,6 +15,7 @@ type InboxItem = { conversationId: string; person: Person; lastMessage: string; 
 export default function DirectMessages({ userId }: { userId: string }) {
   const [term, setTerm] = useState('');
   const [people, setPeople] = useState<Person[]>([]);
+  const searchSequence = useRef(0);
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [activePerson, setActivePerson] = useState<Person | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -125,6 +126,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
   }
 
   async function searchPeople() {
+    const currentSearch = ++searchSequence.current;
     const value = term.trim().replace(/[,%()]/g, '');
     if (value.length < 2) { Alert.alert('खोज लिखें', 'कम-से-कम 2 अक्षर लिखें।'); return; }
     setLoading(true);
@@ -132,6 +134,7 @@ export default function DirectMessages({ userId }: { userId: string }) {
       .select('id,full_name,username,allow_messages_from')
       .or(`full_name.ilike.%${value}%,username.ilike.%${value}%`)
       .neq('id', userId).limit(15);
+    if (currentSearch !== searchSequence.current) return;
     setLoading(false);
     if (error) { Alert.alert('सदस्य नहीं मिले', error.message); return; }
     setPeople((data ?? []) as Person[]);
