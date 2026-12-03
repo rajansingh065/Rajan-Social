@@ -738,6 +738,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: '#20202c', borderRadius: 18, padding: 20 },
   heading: { color: '#fff', fontSize: 19, fontWeight: '700' },
   muted: { color: '#aaa', marginTop: 7, lineHeight: 20 },
+  authMessage: { color: '#fbbf24', marginTop: 12, lineHeight: 20, fontSize: 13 },
   input: { backgroundColor: '#151520', color: '#fff', borderColor: '#39394b', borderWidth: 1, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 13, marginTop: 18, fontSize: 16 },
   primaryButton: { backgroundColor: '#7c3aed', borderRadius: 11, padding: 14, alignItems: 'center', marginTop: 16, minHeight: 48, justifyContent: 'center' },
   disabled: { opacity: 0.6 },
