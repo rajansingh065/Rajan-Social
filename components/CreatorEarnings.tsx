@@ -15,14 +15,19 @@ type CreatorStats = {
   followers: number;
 };
 
-function formatRupees(value: number) {
-  return '₹' + value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function formatAmount(value: string | number) {
+  const raw = String(value ?? '0').trim();
+  const negative = raw.startsWith('-');
+  const unsigned = negative ? raw.slice(1) : raw;
+  const [whole = '0', fraction = ''] = unsigned.split('.');
+  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');
+  const exactFraction = fraction.replace(/0+$/, '');
+  return `₹${negative ? '-' : ''}${grouped}${exactFraction ? '.' + exactFraction : ''}`;
 }
 
 export default function CreatorEarnings({ userId }: { userId: string }) {
   const [stats, setStats] = useState<CreatorStats>({ posts: 0, views: 0, followers: 0 });
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
-  const [balance, setBalance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState('');
 
@@ -55,21 +60,12 @@ export default function CreatorEarnings({ userId }: { userId: string }) {
     }
 
     const rows = (ledgerResult.data ?? []) as LedgerRow[];
-    const calculatedBalance = rows.reduce((total, row) => {
-      const amount = Number(row.amount);
-      if (!Number.isFinite(amount)) return total;
-      if (['credit', 'earning', 'creator_earning'].includes(row.entry_type)) return total + amount;
-      if (['debit', 'withdrawal', 'purchase'].includes(row.entry_type)) return total - amount;
-      return total;
-    }, 0);
-
     setStats({
       posts: postsResult.count ?? postIds.length,
       views: viewCount,
       followers: followersResult.count ?? 0,
     });
     setLedger(rows);
-    setBalance(calculatedBalance);
     setLoading(false);
   }, [userId]);
 
@@ -91,10 +87,10 @@ export default function CreatorEarnings({ userId }: { userId: string }) {
       </View>
 
       <View style={styles.balanceCard}>
-        <Text style={styles.balanceLabel}>वॉलेट लेजर का दर्ज बैलेंस</Text>
-        <Text style={styles.balance}>{formatRupees(balance)}</Text>
+        <Text style={styles.balanceLabel}>पुराना वॉलेट रिकॉर्ड</Text>
+        <Text style={styles.balance}>रीड-ओनली</Text>
         <Text style={styles.balanceNote}>
-          {ledger.length ? 'यह रकम केवल दर्ज लेजर एंट्री से निकाली गई है।' : 'अभी कोई कमाई एंट्री दर्ज नहीं है।'}
+          {ledger.length ? 'नीचे केवल हाल की 20 पुरानी एंट्री दिखाई जाती हैं; इसे कुल बैलेंस न मानें।' : 'अभी कोई पुरानी कमाई एंट्री दर्ज नहीं है।'}
         </Text>
         <View style={styles.payoutDisabled}>
           <Text style={styles.payoutDisabledText}>बैंक निकासी अभी बंद है · भुगतान सत्यापन और वयस्क की कानूनी सहायता बाकी है</Text>
@@ -150,7 +146,7 @@ export default function CreatorEarnings({ userId }: { userId: string }) {
               <Text style={styles.ledgerTitle}>{row.description || row.entry_type}</Text>
               <Text style={styles.ledgerDate}>{new Date(row.created_at).toLocaleString('hi-IN')}</Text>
             </View>
-            <Text style={styles.ledgerAmount}>{formatRupees(Number(row.amount) || 0)}</Text>
+            <Text style={styles.ledgerAmount}>{formatAmount(row.amount)}</Text>
           </View>
         ))
       )}
