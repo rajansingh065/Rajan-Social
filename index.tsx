@@ -834,7 +834,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#101018' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101018' },
-  authWrap: { flex: 1, justifyContent: 'center', padding: 22, backgroundColor: '#ffffff' },
+  authWrap: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: 22, backgroundColor: '#ffffff' },
   logo: { color: '#fff', fontSize: 32, fontWeight: '800', letterSpacing: 1 },
   logoSmall: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },
   tagline: { color: '#aaa', marginTop: 8, marginBottom: 32 },
