@@ -49,3 +49,10 @@ Method: repository code search for `supabase.from`, `supabase.auth`, `supabase.s
 - Three active Edge Functions were listed: `send-social-push`, `jarvis-chat` and `study-tutor`.
 - **Important shared-project constraint:** JARVIS and its study-tutor backend functions also exist in this same Supabase project. Do not pause, delete, reset or replace the entire Supabase project as part of Rajan Social migration. A safe migration must leave JARVIS services intact and only move Rajan Social's dependencies once each feature has a tested replacement.
 - The live table inventory is broader than the first-pass UI call-site search. The full migration scope must include tables and server functions used by every currently shipped feature, not just the visible feed/chat screens.
+
+
+### Live public table names
+
+The 58 public tables returned by the read-only schema listing (names only; no user records copied):
+
+`profiles, posts, follows, post_likes, comments, stories, conversations, conversation_members, messages, notifications, business_profiles, products, orders, reports, blocks, wallet_ledger, saved_posts, archived_posts, archived_stories, story_highlights, story_highlight_items, post_views, push_tokens, story_views, story_reactions, story_replies, follow_requests, post_tags, prime_entitlements, not_interested_accounts, hidden_content, creator_earnings, creator_payout_requests, ad_campaign_requests, community_channels, community_channel_members, community_channel_posts, broadcast_channels, broadcast_subscribers, broadcast_messages, reel_boost_requests, login_devices, app_billing_settings, subscription_plan_catalog, platform_owner_registry, owner_staff_members, owner_security_audit, profile_private_settings, prime_launch_config, prime_early_access_grants, prime_feature_catalog, student_profiles, study_notes, study_tasks, support_requests, study_tutor_daily_usage`.
